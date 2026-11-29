@@ -38,7 +38,7 @@
   "dependencies": {
     "@sentry/react": "^11.20.0",
     "firebase": "^13.4.0",
-    "lucide-react": "^1.83.0",
+    "lucide-react": "^1.84.0",
     "motion": "^14.14.0",
     "posthog-js": "^1.455.4",
     "react": "^19.3.1",
