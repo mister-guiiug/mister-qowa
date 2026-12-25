@@ -1,6 +1,9 @@
 import { useT } from '../i18n';
 
-/** Explique qu'un joueur soit classé derrière d'autres qui ont moins de points. */
+/**
+ * Explique qu'un joueur ou une équipe soit classé derrière d'autres qui ont
+ * moins de points.
+ */
 export function EliminatedMark() {
   const t = useT();
   const label = t('leaderboard.eliminated');

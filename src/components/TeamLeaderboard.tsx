@@ -1,5 +1,6 @@
 import { m } from 'framer-motion';
 import type { TeamStanding } from '@shared/teams';
+import { EliminatedMark } from './EliminatedMark';
 
 export function TeamLeaderboard({ standings }: { standings: TeamStanding[] }) {
   return (
@@ -22,6 +23,7 @@ export function TeamLeaderboard({ standings }: { standings: TeamStanding[] }) {
               style={{ background: t.color }}
             />
             <span className="truncate font-semibold">{t.name}</span>
+            {t.eliminated ? <EliminatedMark /> : null}
           </span>
           <span className="shrink-0 font-display tabular-nums">{t.total}</span>
         </m.li>
