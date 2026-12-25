@@ -292,6 +292,21 @@ describe('un joueur qui perd le réseau', () => {
   });
 });
 
+describe('la clôture', () => {
+  it('jouée deux fois au même instant ne compte les points qu’une fois', async () => {
+    const alice = connect(ALICE);
+    const host = connect(HOST);
+    await as(ALICE, alice, () => joinSession(PIN, 'Alice'));
+    await as(HOST, host, () => nextQuestion(SID, QUIZ, 0));
+    await as(ALICE, alice, () => submitAnswer(SID, 'q0', 'true'));
+    // Le bouton de l'hôte et la clôture automatique.
+    await as(HOST, host, () =>
+      Promise.all([closeQuestion(SID, QUIZ, 0), closeQuestion(SID, QUIZ, 0)])
+    );
+    expect(await readNode(`scores/${ALICE}`)).toMatchObject({ streak: 1 });
+  });
+});
+
 describe('la pause', () => {
   let alice: Database;
   let host: Database;

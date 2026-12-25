@@ -2,6 +2,7 @@ import {
   test as base,
   expect,
   type Browser,
+  type Locator,
   type Page,
 } from '@playwright/test';
 
@@ -18,12 +19,46 @@ type Partie = {
 const bouton = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true });
 
+/** Remplace le verrou d'écran du navigateur par un compteur lisible. */
+function compterLesVerrous() {
+  const g = globalThis as { verrous?: number };
+  g.verrous = 0;
+  Object.defineProperty(navigator, 'wakeLock', {
+    value: {
+      request: () => {
+        g.verrous! += 1;
+        return Promise.resolve({
+          released: false,
+          release: () => {
+            g.verrous! -= 1;
+            return Promise.resolve();
+          },
+        });
+      },
+    },
+  });
+}
+
+const ecranAllume = (page: Page) =>
+  expect.poll(() =>
+    page.evaluate(() => (globalThis as { verrous?: number }).verrous! > 0)
+  );
+
+/** Couleur et forme d'une réponse, telles qu'affichées. */
+const aspect = (reponse: Locator) =>
+  reponse.evaluate(el => [
+    getComputedStyle(el).backgroundColor,
+    getComputedStyle(el).color,
+    el.querySelector('svg')?.innerHTML,
+  ]);
+
 const test = base.extend<{ partie: Partie }>({
   partie: async ({ browser, contextOptions }, jouer) => {
     const contexts: Awaited<ReturnType<Browser['newContext']>>[] = [];
     const ouvrir = async () => {
       const context = await browser.newContext(contextOptions);
       contexts.push(context);
+      await context.addInitScript(compterLesVerrous);
       return context.newPage();
     };
 
@@ -86,11 +121,21 @@ test('du salon au podium, puis la revanche', async ({ partie }) => {
   await expect(hote.getByText('2 joueurs connectés')).toBeVisible();
 
   await bouton(hote, 'Démarrer la partie').click();
+  // L'hôte montre les réponses telles que les joueurs les voient.
+  for (const ville of ['Sydney', 'Canberra', 'Melbourne', 'Perth']) {
+    const surHote = hote.getByRole('listitem').filter({ hasText: ville });
+    await expect(surHote).toBeVisible();
+    expect(await aspect(surHote)).toEqual(await aspect(bouton(alice, ville)));
+  }
+  for (const page of [hote, alice, bob]) await ecranAllume(page).toBe(true);
+
+  // Tout le monde a répondu : la question se clôt sans l'hôte ni le chrono.
   await bouton(alice, 'Canberra').click();
-  await bouton(bob, 'Sydney').click();
   await expect(alice.getByText(/Réponse envoyée/)).toBeVisible();
-  await expect(hote.getByText('2/2 ont répondu')).toBeVisible();
-  await bouton(hote, 'Clore maintenant').click();
+  await bouton(bob, 'Sydney').click();
+  await expect(hote.getByRole('heading', { name: 'Classement' })).toBeVisible({
+    timeout: 5_000,
+  });
 
   await expect(alice.getByText('Bonne réponse !')).toBeVisible();
   await expect(alice.getByText(/^Tu es 1er · [1-9]\d* pts$/)).toBeVisible();
@@ -108,6 +153,7 @@ test('du salon au podium, puis la revanche', async ({ partie }) => {
   await expect(hote.getByRole('heading', { name: /Podium/ })).toBeVisible();
   await expect(alice.getByText('Tu finis 1er ! 🎉')).toBeVisible();
   await expect(bob.getByText('Tu finis 2e ! 🎉')).toBeVisible();
+  for (const page of [hote, alice, bob]) await ecranAllume(page).toBe(false);
 
   // La revanche rend une partie neuve, avec les mêmes joueurs.
   await bouton(hote, 'Rejouer avec les mêmes').click();
@@ -136,7 +182,7 @@ test('un joueur coupé du réseau garde sa place et revient', async ({
 }) => {
   const { hote, rejoindre } = partie;
   const alice = await rejoindre('Alice');
-  await rejoindre('Bob');
+  const bob = await rejoindre('Bob');
 
   // Au salon : retiré tant qu'il est absent, réinscrit à son retour.
   const pastille = hote.getByRole('button', { name: 'Exclure Alice' });
@@ -167,11 +213,18 @@ test('un joueur coupé du réseau garde sa place et revient', async ({
   await bouton(hote, 'Question suivante').click();
   await bouton(alice, '6').click();
   await expect(hote.getByText('1/2 ont répondu')).toBeVisible();
+
+  // Bob s'en va sans répondre : on ne l'attend pas.
+  await couper(hote, bob, 'Bob');
+  await expect(hote.getByRole('heading', { name: 'Classement' })).toBeVisible({
+    timeout: 5_000,
+  });
 });
 
 test('la pause ne coûte ni points ni question', async ({ partie }) => {
   const { hote, rejoindre } = partie;
   const alice = await rejoindre('Alice');
+  await rejoindre('Bob'); // ne répond pas : la question reste ouverte
   const enPause = alice.getByText('⏸ Pause');
 
   await bouton(hote, 'Démarrer la partie').click();
@@ -184,7 +237,7 @@ test('la pause ne coûte ni points ni question', async ({ partie }) => {
   await hote.waitForTimeout(6_000);
   await bouton(hote, 'Reprendre').click();
   await bouton(alice, 'Canberra').click();
-  await expect(hote.getByText('1/1 ont répondu')).toBeVisible();
+  await expect(hote.getByText('1/2 ont répondu')).toBeVisible();
 
   // Close EN PAUSE : la question suivante doit démarrer débloquée.
   await bouton(hote, 'Pause').click();
@@ -197,5 +250,5 @@ test('la pause ne coûte ni points ni question', async ({ partie }) => {
 
   await bouton(hote, 'Question suivante').click();
   await bouton(alice, 'Vrai').click();
-  await expect(hote.getByText('1/1 ont répondu')).toBeVisible();
+  await expect(hote.getByText('1/2 ont répondu')).toBeVisible();
 });
