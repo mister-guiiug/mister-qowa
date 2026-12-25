@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { scoreRound, eliminateAfterRound, everyoneAnswered } from './round';
+import {
+  scoreRound,
+  eliminateAfterRound,
+  everyoneAnswered,
+  buildRanking,
+} from './round';
 import { STREAK_BONUS_PCT } from './gameState';
 import type { Question, Score } from './contracts';
 
@@ -166,5 +171,49 @@ describe('everyoneAnswered', () => {
   it('ne clôt pas une question sans aucune réponse', () => {
     expect(everyoneAnswered({}, {}, [])).toBe(false);
     expect(everyoneAnswered({ parti: p(99) }, {}, [])).toBe(false);
+  });
+});
+
+describe('buildRanking', () => {
+  const noms = (scores: Record<string, Score>) =>
+    buildRanking(
+      scores,
+      Object.fromEntries(Object.keys(scores).map(id => [id, { pseudo: id }]))
+    ).map(e => e.pseudo);
+  const hors = (total: number): Score => ({
+    total,
+    streak: 0,
+    eliminated: true,
+  });
+  const enLice = (total: number): Score => ({ total, streak: 1 });
+
+  it('classe aux points', () => {
+    expect(noms({ a: enLice(10), b: enLice(30), c: enLice(20) })).toEqual([
+      'b',
+      'c',
+      'a',
+    ]);
+  });
+
+  it('place un survivant devant un éliminé qui a plus de points', () => {
+    expect(noms({ rapide: hors(4370), survivant: enLice(4200) })).toEqual([
+      'survivant',
+      'rapide',
+    ]);
+  });
+
+  it('départage aux points les survivants, puis les éliminés', () => {
+    expect(
+      noms({ e1: hors(500), s1: enLice(10), e2: hors(900), s2: enLice(20) })
+    ).toEqual(['s2', 's1', 'e2', 'e1']);
+  });
+
+  it('signale les éliminés, et eux seuls', () => {
+    const [premier, second] = buildRanking(
+      { a: enLice(1), b: hors(2) },
+      { a: { pseudo: 'A' }, b: { pseudo: 'B' } }
+    );
+    expect(premier).not.toHaveProperty('eliminated');
+    expect(second).toMatchObject({ pseudo: 'B', eliminated: true });
   });
 });

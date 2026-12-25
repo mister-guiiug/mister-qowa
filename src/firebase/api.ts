@@ -36,17 +36,14 @@ import {
   teamLeaderboardPath,
 } from '@shared/paths';
 import type { Team } from '@shared/teams';
-import {
-  PIN_LENGTH,
-  MAX_PLAYERS,
-  STREAK_BONUS_PCT,
-  LEADERBOARD_TOP,
-} from '@shared/gameState';
+import { PIN_LENGTH, MAX_PLAYERS, STREAK_BONUS_PCT } from '@shared/gameState';
 import {
   scoreRound,
   tallyAnswers,
   eliminateAfterRound,
   type RoundAnswer,
+  buildRanking,
+  type PlayerLite,
 } from '@shared/round';
 import { publicQuestionFields } from '@shared/game';
 import type { Player, Quiz, Score } from '@shared/contracts';
@@ -101,27 +98,6 @@ function teamStandings(
       total: totals[t.id] ?? 0,
     }))
     .sort((a, b) => b.total - a.total);
-}
-
-type PlayerLite = { pseudo: string; teamId?: string; avatar?: string };
-
-/** Classement tronqué (avec avatar quand présent) à partir des scores. */
-function buildRanking(
-  scores: Record<string, Score>,
-  players: Record<string, PlayerLite>
-) {
-  return Object.entries(scores)
-    .map(([pid, s]) => {
-      const av = players[pid]?.avatar;
-      return {
-        uid: pid,
-        pseudo: players[pid]?.pseudo ?? '?',
-        total: s.total,
-        ...(av ? { avatar: av } : {}),
-      };
-    })
-    .sort((a, b) => b.total - a.total)
-    .slice(0, LEADERBOARD_TOP);
 }
 
 /* ---------- host ---------- */

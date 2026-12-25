@@ -247,6 +247,7 @@ export const en = {
   'host.inPlaySuffix': v => ` · 💀 ${v.n} left`,
   'host.leaderboardTitle': 'Leaderboard',
   'leaderboard.empty': 'Nobody yet…',
+  'leaderboard.eliminated': 'Eliminated',
   'host.survivorsLine': v => `💀 ${v.n} player${s(Number(v.n))} still in`,
   'host.nextQuestion': 'Next question',
   'host.endPodium': 'Finish & podium',
