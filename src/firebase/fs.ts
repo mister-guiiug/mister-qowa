@@ -80,11 +80,12 @@ export async function fetchResults<T>(): Promise<(T & { id: string })[]> {
  *      Les tests de règles figent le refus (« il n'efface PAS celles d'un autre
  *      host ») : c'est un arbitrage, pas un oubli.
  *
- *   2. LA BASE TEMPS RÉEL. Rien n'y survit à effacer : le nœud d'un joueur part
- *      à la déconnexion (`onDisconnect(playerRef).remove()` dans `api.ts`) et
- *      la session entière disparaît avec `closeSession`. Une purge RTDB
- *      n'aurait aucune cible durable — sauf les sessions d'un host qui n'a
- *      jamais fermé sa salle, que les règles lui laissent supprimer lui-même.
+ *   2. LA BASE TEMPS RÉEL. Au salon, le nœud d'un joueur part à la
+ *      déconnexion ; en jeu il reste, comme son score et son rang, le temps de
+ *      la salle (`keepPlayerPresent` dans `api.ts`). La session entière
+ *      disparaît avec `closeSession`. Une purge RTDB n'aurait aucune cible
+ *      durable — sauf les sessions d'un host qui n'a jamais fermé sa salle, que
+ *      les règles lui laissent supprimer lui-même.
  */
 export async function deleteMyDocuments(uid: string): Promise<number> {
   const db = getFs();

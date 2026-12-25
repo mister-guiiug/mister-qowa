@@ -91,12 +91,15 @@ export const publicQuestionSchema = z.object({
   activatedAt: z.number().int(),
   timeLimitMs: z.number().int().positive(),
   scored: z.boolean(),
+  /** Pauses déjà terminées : instant de début (ms serveur) -> durée (ms). */
+  pauses: z.record(z.string(), z.number().nonnegative()).optional(),
 });
 export type PublicQuestion = z.infer<typeof publicQuestionSchema>;
 
 export const playerSchema = z.object({
   pseudo: pseudoSchema,
   joinedAt: z.number().int(),
+  /** Posé par le serveur quand un joueur EN JEU se déconnecte ; retiré au retour. */
   lastSeen: z.number().int().optional(),
   teamId: z.string().optional(),
   avatar: z.string().max(8).optional(),

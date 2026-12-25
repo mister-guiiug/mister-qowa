@@ -13,6 +13,7 @@ import {
   runTransaction,
   serverTimestamp,
   onDisconnect,
+  onValue,
 } from 'firebase/database';
 import { getDb, ensureAuth } from './app';
 import {
@@ -22,6 +23,7 @@ import {
   statePath,
   currentPath,
   playerPath,
+  playerLastSeenPath,
   playersPath,
   scorePath,
   scoresPath,
@@ -47,7 +49,7 @@ import {
   type RoundAnswer,
 } from '@shared/round';
 import { publicQuestionFields } from '@shared/game';
-import type { Quiz, Score } from '@shared/contracts';
+import type { Player, Quiz, Score } from '@shared/contracts';
 import { generateCode } from '@mister-guiiug/dev-pwa-config/pairing';
 import { AppError } from '../lib/appError';
 import { reportError } from '../lib/report';
@@ -178,13 +180,18 @@ export async function nextQuestion(
   const db = getDb();
   const q = quiz.questions[index];
   if (!q) throw new AppError('err.noMoreQuestions');
-  await hostWrite('nextQuestion', async () => {
-    await set(ref(db, currentPath(sessionId)), {
-      ...publicQuestionFields(q, index, quiz.questions.length),
-      activatedAt: serverTimestamp(),
-    });
-    await set(ref(db, statePath(sessionId)), 'QUESTION_ACTIVE');
-  });
+  await hostWrite('nextQuestion', () =>
+    update(ref(db), {
+      // Question close ou sautée EN PAUSE : la suivante démarrerait bloquée.
+      [`${metaPath(sessionId)}/paused`]: null,
+      [`${metaPath(sessionId)}/pausedAt`]: null,
+      [currentPath(sessionId)]: {
+        ...publicQuestionFields(q, index, quiz.questions.length),
+        activatedAt: serverTimestamp(),
+      },
+      [statePath(sessionId)]: 'QUESTION_ACTIVE',
+    })
+  );
 }
 
 export async function closeQuestion(
@@ -207,7 +214,11 @@ export async function closeQuestion(
       get(ref(db, playersPath(sessionId))),
       get(ref(db, metaPath(sessionId))),
     ]);
-  const activatedAt = (curSnap.val()?.activatedAt as number) ?? Date.now();
+  const cur = curSnap.val() as {
+    activatedAt?: number;
+    pauses?: Record<string, number>;
+  } | null;
+  const activatedAt = cur?.activatedAt ?? Date.now();
   const shards = (ansSnap.val() ?? {}) as Record<
     string,
     Record<string, AnswerNode>
@@ -233,7 +244,14 @@ export async function closeQuestion(
   );
 
   // Cœur métier PUR (testé dans shared/round.test.ts).
-  const round = scoreRound(q, answers, scores, activatedAt, STREAK_BONUS_PCT);
+  const round = scoreRound(
+    q,
+    answers,
+    scores,
+    activatedAt,
+    STREAK_BONUS_PCT,
+    cur?.pauses
+  );
   const updates: Record<string, unknown> = {};
   for (const [pid, sc] of Object.entries(round.scores)) {
     scores[pid] = sc;
@@ -367,7 +385,7 @@ export async function joinSession(
   pseudo: string,
   teamId?: string,
   avatar?: string
-): Promise<{ sessionId: string }> {
+): Promise<{ sessionId: string; player: Player }> {
   const user = await ensureAuth();
   const db = getDb();
   const sid = (await get(ref(db, pinIndexPath(pin)))).val();
@@ -377,13 +395,15 @@ export async function joinSession(
   const bannedSnap = await get(ref(db, `${metaPath(sid)}/banned/${user.uid}`));
   if (bannedSnap.exists()) throw new AppError('err.youAreBanned');
   const playerRef = ref(db, playerPath(sid, user.uid));
-  await set(playerRef, {
+  const player: Player = {
     pseudo,
     joinedAt: Date.now(),
     ...(teamId ? { teamId } : {}),
     ...(avatar ? { avatar } : {}),
-  });
-  // Présence : retire le joueur du lobby s'il se déconnecte.
+  };
+  await set(playerRef, player);
+  // Présence : retire le joueur du lobby s'il se déconnecte. L'écran de jeu
+  // prend ensuite le relais (`keepPlayerPresent`).
   void onDisconnect(playerRef).remove();
   // La jauge se lit APRÈS l'inscription : les Rules réservent `players` aux
   // participants, la lire avant échoue en « Permission denied » pour tout
@@ -393,17 +413,89 @@ export async function joinSession(
     await set(playerRef, null);
     throw new AppError('err.gameFull');
   }
-  return { sessionId: sid };
+  return { sessionId: sid, player };
+}
+
+/**
+ * Garde le joueur inscrit malgré les coupures réseau (téléphone verrouillé,
+ * tunnel, changement d'antenne). À la déconnexion, le SERVEUR :
+ *  - au salon, retire le joueur : l'hôte ne démarre pas avec des absents ;
+ *  - en jeu, le garde et date son départ (`lastSeen`) : son nom, son équipe et
+ *    son avatar servent encore au classement.
+ * À chaque reconnexion, le joueur se réinscrit à l'identique. Rend la fonction
+ * d'arrêt.
+ */
+export function keepPlayerPresent(
+  sessionId: string,
+  uid: string,
+  player: Player
+): () => void {
+  const db = getDb();
+  const playerRef = ref(db, playerPath(sessionId, uid));
+  let connected = false;
+  let registered = false;
+  let state: string | null = null;
+  let inLobby: boolean | null = null;
+  let run = 0;
+
+  const sync = async () => {
+    const mine = ++run;
+    if (!connected || !state) return;
+    try {
+      // Cet aller-retour fait aussi office de barrière : à la reconnexion,
+      // `state` sort d'abord du cache ; une fois l'accusé reçu, il est à jour.
+      await onDisconnect(playerRef).cancel();
+      if (mine !== run || !state) return;
+      if (!registered) {
+        await set(playerRef, player);
+        registered = true;
+        if (mine !== run) return;
+      }
+      // APRÈS l'inscription : les Rules sont jugées dès l'armement, et dater le
+      // départ d'un joueur absent de la salle est refusé.
+      if (state === 'LOBBY') await onDisconnect(playerRef).remove();
+      else
+        await onDisconnect(ref(db, playerLastSeenPath(sessionId, uid))).set(
+          serverTimestamp()
+        );
+    } catch (e) {
+      // Refus attendu pour un joueur exclu ; l'écran de jeu le lui dit déjà.
+      log.warn('[presence] réinscription refusée', { error: e });
+    }
+  };
+
+  const offState = onValue(ref(db, statePath(sessionId)), snap => {
+    state = snap.val() as string | null;
+    // Seul le passage salon <-> jeu change la consigne : ne rien réécrire à
+    // chaque question, multiplié par le nombre de joueurs.
+    const lobby = state === null ? null : state === 'LOBBY';
+    if (lobby === inLobby) return;
+    inLobby = lobby;
+    void sync();
+  });
+  const offConnected = onValue(ref(db, '.info/connected'), snap => {
+    connected = snap.val() === true;
+    if (!connected) registered = false;
+    void sync();
+  });
+  return () => {
+    run += 1;
+    offState();
+    offConnected();
+  };
 }
 
 /**
  * Pause / reprise de la question courante. La pause bloque les réponses CÔTÉ
  * SERVEUR (rule `meta/paused !== true`) ; à la reprise, la fenêtre de réponse
- * est étendue de la durée de la pause (timeLimitMs += pauseMs).
+ * est étendue de la durée de la pause (timeLimitMs += pauseMs), et la pause est
+ * notée dans `current/pauses` pour que `closeQuestion` ne la compte pas dans le
+ * temps de réponse. `now` : heure SERVEUR (`serverNow`), car `pausedAt` en est une.
  */
 export async function pauseQuestion(
   sessionId: string,
-  paused: boolean
+  paused: boolean,
+  now: number = Date.now()
 ): Promise<void> {
   const db = getDb();
   if (paused) {
@@ -420,8 +512,7 @@ export async function pauseQuestion(
   const pausedAt = (metaSnap.val() as { pausedAt?: number } | null)?.pausedAt;
   const timeLimitMs = (curSnap.val() as { timeLimitMs?: number } | null)
     ?.timeLimitMs;
-  // Horloge locale ≈ horloge serveur (skew < 1 s) : approximation suffisante.
-  const pauseMs = pausedAt ? Math.max(0, Date.now() - pausedAt) : 0;
+  const pauseMs = pausedAt ? Math.max(0, Math.round(now - pausedAt)) : 0;
   const updates: Record<string, unknown> = {
     [`${metaPath(sessionId)}/paused`]: null,
     [`${metaPath(sessionId)}/pausedAt`]: null,
@@ -433,6 +524,7 @@ export async function pauseQuestion(
       timeLimitMs + pauseMs,
       3_600_000
     );
+    updates[`${currentPath(sessionId)}/pauses/${pausedAt}`] = pauseMs;
   }
   await update(ref(db), updates);
 }
@@ -496,7 +588,7 @@ export async function skipQuestion(
   else await endGame(sessionId, quiz);
 }
 
-/** Revanche : remet la session en LOBBY, purge la partie, conserve joueurs + PIN. */
+/** Revanche : remet la session en LOBBY, purge la partie, garde PIN et joueurs présents. */
 export async function restartSession(
   sessionId: string,
   quiz: Quiz
@@ -509,6 +601,13 @@ export async function restartSession(
     [leaderboardPath(sessionId)]: null,
     [teamLeaderboardPath(sessionId)]: null,
   };
+  // Les joueurs partis en cours de partie ne reviennent pas au salon d'office :
+  // s'ils sont encore là, leur reconnexion les y réinscrit.
+  const players = ((await get(ref(db, playersPath(sessionId)))).val() ??
+    {}) as Record<string, Player>;
+  for (const [uid, p] of Object.entries(players)) {
+    if (p.lastSeen) updates[playerPath(sessionId, uid)] = null;
+  }
   // Purge réponses + reveal de CHAQUE question (sinon !data.exists() rebloque).
   for (const q of quiz.questions) {
     updates[answersQuestionPath(sessionId, q.id)] = null;

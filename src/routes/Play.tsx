@@ -14,7 +14,7 @@ import {
 } from '../hooks/useGameSubscription';
 import { useGameStore } from '../store/gameStore';
 import { useProfile } from '../store/profileStore';
-import { submitAnswer, sendReaction } from '../firebase/api';
+import { submitAnswer, sendReaction, keepPlayerPresent } from '../firebase/api';
 import { FloatingReactions, ReactionBar } from '../components/Reactions';
 import { TeamLeaderboard } from '../components/TeamLeaderboard';
 import { AnswerGrid } from '../components/AnswerGrid';
@@ -45,6 +45,10 @@ export function Play() {
   const nav = useNavigate();
   const uid = useAuthUid();
   const pseudo = useGameStore(s => s.pseudo);
+  // Fiche à réinscrire après une coupure — celle de CETTE salle uniquement.
+  const player = useGameStore(s =>
+    s.role === 'player' && s.sessionId === sessionId ? s.player : null
+  );
   const reset = useGameStore(s => s.reset);
   const recordGame = useProfile(s => s.recordGame);
   const {
@@ -91,6 +95,11 @@ export function Play() {
     const id = setTimeout(() => setWaitedTooLong(true), 8000);
     return () => clearTimeout(id);
   }, [state]);
+
+  useEffect(() => {
+    if (!sessionId || !uid || !player || kicked) return;
+    return keepPlayerPresent(sessionId, uid, player);
+  }, [sessionId, uid, player, kicked]);
 
   // Son/vibration au résultat de la question.
   useEffect(() => {

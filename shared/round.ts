@@ -22,12 +22,22 @@ export interface RoundResult {
   correctChoice: string | null;
 }
 
+/** Temps passé en pause entre l'ouverture de la question et `ts`. */
+function pausedBefore(pauses: Record<string, number>, ts: number): number {
+  return Object.entries(pauses).reduce(
+    (sum, [at, ms]) => sum + Math.min(ms, Math.max(0, ts - Number(at))),
+    0
+  );
+}
+
 export function scoreRound(
   q: Question,
   answers: Record<string, RoundAnswer>,
   prevScores: Record<string, Score>,
   activatedAt: number,
-  streakBonusPct: number
+  streakBonusPct: number,
+  /** Pauses de la question (`current/pauses`) : début -> durée, en ms. */
+  pauses: Record<string, number> = {}
 ): RoundResult {
   const scores: Record<string, Score> = {};
   const reveals: Record<string, PlayerReveal> = {};
@@ -37,9 +47,10 @@ export function scoreRound(
 
   for (const [pid, ans] of Object.entries(answers)) {
     const correct = isCorrect(q, ans.choice);
+    const answeredAt = ans.serverTs ?? activatedAt;
     const responseTimeMs = Math.max(
       0,
-      (ans.serverTs ?? activatedAt) - activatedAt
+      answeredAt - activatedAt - pausedBefore(pauses, answeredAt)
     );
     const prev = prevScores[pid] ?? { total: 0, streak: 0 };
     const awarded = computeScore({
