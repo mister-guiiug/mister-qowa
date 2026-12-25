@@ -1,4 +1,6 @@
+import { Check } from 'lucide-react';
 import type { QuizOption } from '@shared/contracts';
+import { useT } from '../i18n';
 import { answerStyle } from './answerStyles';
 
 /** Barres de répartition des réponses (vue host), bonne réponse en vert. */
@@ -13,6 +15,7 @@ export function AnswerDistribution({
   total: number;
   correctId?: string;
 }) {
+  const t = useT();
   return (
     <div className="flex flex-col gap-2">
       {options.map((o, i) => {
@@ -34,6 +37,13 @@ export function AnswerDistribution({
                 <Icon className="size-3" />
               </span>
               <span className="min-w-0 sm:truncate">{o.label}</span>
+              {ok && (
+                <Check
+                  role="img"
+                  aria-label={t('qe.correctAnswerAria')}
+                  className="size-4 shrink-0"
+                />
+              )}
             </span>
             <div className="h-3 flex-1 overflow-hidden rounded-full bg-white/10">
               <div

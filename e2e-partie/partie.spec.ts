@@ -139,6 +139,7 @@ test('du salon au podium, puis la revanche', async ({ partie }) => {
   await expect(hote.getByRole('heading', { name: 'Classement' })).toBeVisible({
     timeout: 5_000,
   });
+  await expect(hote.getByRole('img', { name: 'Bonne réponse' })).toHaveCount(1);
 
   await expect(alice.getByText('Bonne réponse !')).toBeVisible();
   await expect(alice.getByText(/^Tu es 1er · [1-9]\d* pts$/)).toBeVisible();
