@@ -51,6 +51,7 @@ export function Play() {
   );
   const reset = useGameStore(s => s.reset);
   const recordGame = useProfile(s => s.recordGame);
+  const [inscription, setInscription] = useState(0);
   const {
     state,
     current,
@@ -61,9 +62,9 @@ export function Play() {
     paused,
     leaderboard,
     score,
-  } = usePlayerView(sessionId ?? null, uid);
-  const reactions = useReactions(sessionId ?? null);
-  const teamStandings = useTeamLeaderboard(sessionId ?? null);
+  } = usePlayerView(sessionId ?? null, uid, inscription);
+  const reactions = useReactions(sessionId ?? null, inscription);
+  const teamStandings = useTeamLeaderboard(sessionId ?? null, inscription);
   const [picked, setPicked] = useState<string | null>(null);
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -98,7 +99,9 @@ export function Play() {
 
   useEffect(() => {
     if (!sessionId || !uid || !player || kicked) return;
-    return keepPlayerPresent(sessionId, uid, player);
+    return keepPlayerPresent(sessionId, uid, player, () =>
+      setInscription(n => n + 1)
+    );
   }, [sessionId, uid, player, kicked]);
 
   // Son/vibration au résultat de la question.

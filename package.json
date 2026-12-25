@@ -17,6 +17,7 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:rules": "npx --yes firebase-tools@15 emulators:exec --only database,firestore --project demo-mister-qowa \"vitest run --config vitest.rules.config.ts\"",
+    "test:partie": "npx --yes firebase-tools@15 emulators:exec --only auth,database,firestore --project demo-mister-qowa \"playwright test --config playwright.partie.config.ts\"",
     "test:e2e": "playwright test",
     "test:e2e:critical": "playwright test --grep @critical",
     "test:e2e:ui": "playwright test --ui",
