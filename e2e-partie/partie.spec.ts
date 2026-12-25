@@ -46,11 +46,14 @@ const ecranAllume = (page: Page) =>
 
 /** Couleur et forme d'une réponse, telles qu'affichées. */
 const aspect = (reponse: Locator) =>
-  reponse.evaluate(el => [
-    getComputedStyle(el).backgroundColor,
-    getComputedStyle(el).color,
-    el.querySelector('svg')?.innerHTML,
-  ]);
+  reponse.evaluate(el => {
+    const style = el.ownerDocument.defaultView!.getComputedStyle(el);
+    return [
+      style.backgroundColor,
+      style.color,
+      el.querySelector('svg')?.innerHTML,
+    ];
+  });
 
 const test = base.extend<{ partie: Partie }>({
   partie: async ({ browser, contextOptions }, jouer) => {

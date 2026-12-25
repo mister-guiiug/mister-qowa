@@ -6,6 +6,7 @@ import {
   shareOrCopy,
   currentAppUrl,
 } from '@mister-guiiug/dev-pwa-config/share';
+import { useWakeLock } from '@mister-guiiug/dev-pwa-config/react/use-wake-lock';
 import { useAuthUid } from '../hooks/useAuthUid';
 import {
   usePlayerView,
@@ -103,6 +104,9 @@ export function Play() {
       setInscription(n => n + 1)
     );
   }, [sessionId, uid, player, kicked]);
+
+  // Un téléphone qui se verrouille entre deux questions quitte la partie.
+  useWakeLock(!!state && state !== 'PODIUM' && !kicked);
 
   // Son/vibration au résultat de la question.
   useEffect(() => {
