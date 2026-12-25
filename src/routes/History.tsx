@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Download, Trophy, TrendingDown } from 'lucide-react';
-import { Screen, Card, Button, Spinner } from '../lib/ui';
+import { Download, Trophy, TrendingDown } from 'lucide-react';
+import { Screen, BackButton, Card, Button, Spinner } from '../lib/ui';
 import { downloadText } from '@mister-guiiug/dev-pwa-config/download';
 import {
   fetchMyResults,
@@ -38,13 +38,7 @@ export function History() {
 
   return (
     <Screen>
-      <button
-        type="button"
-        onClick={() => nav('/')}
-        className="mb-4 inline-flex items-center gap-1 self-start text-sm text-white/60 hover:text-white"
-      >
-        <ArrowLeft className="size-4" /> {t('common.home')}
-      </button>
+      <BackButton onClick={() => nav('/')}>{t('common.home')}</BackButton>
       <h1 className="font-display text-3xl">{t('history.title')}</h1>
 
       {error ? (
@@ -63,14 +57,14 @@ export function History() {
             const aggs = aggregateByQuiz(results);
             return aggs.length > 0 ? (
               <section className="mt-6">
-                <h2 className="mb-2 text-sm uppercase tracking-widest text-white/40">
+                <h2 className="mb-2 text-sm uppercase tracking-widest text-white/60">
                   {t('history.byQuiz')}
                 </h2>
                 <div className="flex flex-col gap-2">
                   {aggs.map(a => (
                     <div
                       key={a.quizId}
-                      className="flex items-center justify-between rounded-2xl bg-white/5 px-4 py-2.5 text-sm"
+                      className="flex flex-col justify-between gap-x-3 rounded-2xl bg-white/5 px-4 py-2.5 text-sm sm:flex-row sm:items-center"
                     >
                       <span className="font-semibold">{a.quizTitle}</span>
                       <span className="text-white/60">
@@ -90,7 +84,7 @@ export function History() {
             {results.map(r => (
               <Card key={r.id} className="flex flex-col gap-3">
                 <div className="flex items-start justify-between gap-3">
-                  <div>
+                  <div className="min-w-0">
                     <p className="font-semibold">{r.quizTitle}</p>
                     <p className="text-sm text-white/60">
                       {t('history.gameSub', {
@@ -128,6 +122,8 @@ export function History() {
                     })()}
                   </div>
                   <Button
+                    compact
+                    className="shrink-0"
                     variant="ghost"
                     onClick={() =>
                       downloadText(

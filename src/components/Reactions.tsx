@@ -46,7 +46,7 @@ export function ReactionBar({ onSend }: { onSend: (emoji: string) => void }) {
   };
 
   return (
-    <div className="flex justify-center gap-2">
+    <div className="mx-auto flex w-full max-w-sm justify-between gap-1">
       {EMOJIS.map(e => (
         <button
           key={e}
@@ -54,7 +54,7 @@ export function ReactionBar({ onSend }: { onSend: (emoji: string) => void }) {
           aria-label={t('reactions.sendAria', { emoji: e })}
           disabled={coolingDown}
           onClick={() => send(e)}
-          className="rounded-full bg-white/10 px-3 py-2 text-xl transition hover:bg-white/20 active:scale-90 disabled:opacity-40"
+          className="flex size-11 items-center justify-center rounded-full bg-white/10 text-xl transition hover:bg-white/20 active:scale-90 disabled:opacity-40"
         >
           {e}
         </button>

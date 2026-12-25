@@ -25,18 +25,18 @@ export function Leaderboard({
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.25 }}
-          className={`flex items-center justify-between rounded-2xl px-4 py-3 ${
+          className={`flex items-center justify-between gap-3 rounded-2xl px-4 py-3 ${
             e.uid === highlightUid ? 'bg-brand text-white' : 'bg-white/5'
           }`}
         >
-          <span className="flex items-center gap-3">
-            <span className="w-6 text-right font-display text-white/70">
+          <span className="flex min-w-0 items-center gap-3">
+            <span className="w-6 shrink-0 text-right font-display text-white/70">
               {i + 1}
             </span>
             {e.avatar ? <span aria-hidden>{e.avatar}</span> : null}
-            <span className="font-semibold">{e.pseudo}</span>
+            <span className="truncate font-semibold">{e.pseudo}</span>
           </span>
-          <span className="font-display tabular-nums">{e.total}</span>
+          <span className="shrink-0 font-display tabular-nums">{e.total}</span>
         </m.li>
       ))}
     </ol>

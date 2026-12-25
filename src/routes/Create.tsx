@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  ArrowLeft,
   Play,
   Plus,
   Pencil,
@@ -15,7 +14,7 @@ import {
   Clock,
   FileText,
 } from 'lucide-react';
-import { Screen, Button, Card, Spinner } from '../lib/ui';
+import { Screen, BackButton, Button, Card, Spinner } from '../lib/ui';
 import { ConfirmDialog } from '@mister-guiiug/dev-pwa-config/react/confirm-dialog';
 import { DEMO_QUIZZES } from '@shared/seed';
 import type { Quiz } from '@shared/contracts';
@@ -98,61 +97,64 @@ export function Create() {
 
   return (
     <Screen>
-      <button
-        type="button"
-        onClick={() => nav('/')}
-        className="mb-4 inline-flex items-center gap-1 self-start text-sm text-white/60 hover:text-white"
-      >
-        <ArrowLeft className="size-4" /> {t('common.home')}
-      </button>
+      <BackButton onClick={() => nav('/')}>{t('common.home')}</BackButton>
 
       <div className="flex items-center justify-between gap-3">
-        <h1 className="font-display text-3xl">{t('create.title')}</h1>
-        <div className="flex items-center gap-2">
-          <input
-            ref={fileRef}
-            type="file"
-            accept="application/json,.json"
-            className="hidden"
-            onChange={e => {
-              void onImport(e.target.files?.[0]);
-              e.target.value = '';
-            }}
-          />
-          <Button
-            variant="ghost"
-            onClick={() => fileRef.current?.click()}
-            aria-label={t('create.importAria')}
-          >
-            <Upload className="size-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            onClick={() => nav('/create/text')}
-            aria-label={t('create.textImportAria')}
-          >
-            <FileText className="size-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            onClick={() => nav('/create/ai')}
-            aria-label={t('create.aiAria')}
-          >
-            <Sparkles className="size-4" />
-          </Button>
-          <Button onClick={() => nav('/create/new')}>
-            <Plus className="size-4" /> {t('create.new')}
-          </Button>
-        </div>
+        <h1 className="min-w-0 font-display text-3xl">{t('create.title')}</h1>
+        <Button className="shrink-0" onClick={() => nav('/create/new')}>
+          <Plus className="size-4" /> {t('create.new')}
+        </Button>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl bg-white/5 p-3 text-sm">
-        <label className="flex items-center gap-2">
+      {/* Les autres façons d'obtenir un quiz, sur leur propre rangée : à côté
+          du titre, elles élargissaient la page au-delà d'un téléphone. */}
+      <div className="mt-3 flex flex-wrap gap-2">
+        <input
+          ref={fileRef}
+          type="file"
+          accept="application/json,.json"
+          className="hidden"
+          onChange={e => {
+            void onImport(e.target.files?.[0]);
+            e.target.value = '';
+          }}
+        />
+        <Button
+          compact
+          className="flex-auto"
+          variant="ghost"
+          onClick={() => fileRef.current?.click()}
+          aria-label={t('create.importAria')}
+        >
+          <Upload className="size-4 shrink-0" /> {t('create.importShort')}
+        </Button>
+        <Button
+          compact
+          className="flex-auto"
+          variant="ghost"
+          onClick={() => nav('/create/text')}
+          aria-label={t('create.textImportAria')}
+        >
+          <FileText className="size-4 shrink-0" /> {t('create.textImportShort')}
+        </Button>
+        <Button
+          compact
+          className="flex-auto"
+          variant="ghost"
+          onClick={() => nav('/create/ai')}
+          aria-label={t('create.aiAria')}
+        >
+          <Sparkles className="size-4 shrink-0" /> {t('create.aiShort')}
+        </Button>
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center gap-x-5 rounded-2xl bg-white/5 px-4 py-1 text-sm">
+        <label className="flex min-h-11 items-center gap-2">
           <input
             type="checkbox"
             checked={teamMode}
             onChange={e => setTeamMode(e.target.checked)}
-            className="size-4 accent-brand"
+            className="size-5 accent-brand"
           />
           {t('create.teamMode')}
         </label>
@@ -161,7 +163,7 @@ export function Create() {
             value={teamCount}
             onChange={e => setTeamCount(Number(e.target.value))}
             aria-label={t('create.teamsCountAria')}
-            className="rounded-xl bg-white/10 px-3 py-1.5 outline-none ring-1 ring-white/15"
+            className="min-h-11 rounded-xl bg-white/10 px-3 text-base outline-none ring-1 ring-white/15"
           >
             {[2, 3, 4].map(n => (
               <option key={n} value={n} className="bg-[#1a1230]">
@@ -170,12 +172,12 @@ export function Create() {
             ))}
           </select>
         ) : null}
-        <label className="flex items-center gap-2">
+        <label className="flex min-h-11 items-center gap-2">
           <input
             type="checkbox"
             checked={elimination}
             onChange={e => setElimination(e.target.checked)}
-            className="size-4 accent-brand"
+            className="size-5 accent-brand"
           />
           {t('create.eliminationMode')}
         </label>
@@ -200,26 +202,26 @@ export function Create() {
 
       {myQuizzes.length > 0 ? (
         <section className="mt-6">
-          <h2 className="mb-2 text-sm uppercase tracking-widest text-white/40">
+          <h2 className="mb-2 text-sm uppercase tracking-widest text-white/60">
             {t('create.myQuizzes')}
           </h2>
           {myQuizzes.length > 4 ? (
             <div className="mb-3 flex items-center gap-2">
               <div className="relative flex-1">
-                <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-white/40" />
+                <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-white/60" />
                 <input
                   value={search}
                   onChange={e => setSearch(e.target.value)}
                   placeholder={t('create.searchPlaceholder')}
                   aria-label={t('create.searchPlaceholder')}
-                  className="w-full rounded-xl bg-white/10 py-2 pl-9 pr-3 text-sm outline-none ring-1 ring-white/15 focus:ring-brand"
+                  className="w-full rounded-xl bg-white/10 py-2.5 pl-9 pr-3 text-base outline-none ring-1 ring-white/15 focus:ring-brand"
                 />
               </div>
               <button
                 type="button"
                 onClick={() => setSortAz(v => !v)}
                 aria-pressed={sortAz}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-3 py-2 text-sm ring-1 ring-white/15 hover:bg-white/15"
+                className="inline-flex items-center min-h-11 gap-1.5 rounded-xl bg-white/10 px-3 text-sm ring-1 ring-white/15 hover:bg-white/15"
               >
                 {sortAz ? (
                   <ArrowDownAZ className="size-4" />
@@ -244,7 +246,7 @@ export function Create() {
                     {...guard.disabledProps}
                     onClick={guard.wrap(() => host(q))}
                     disabled={busy !== null}
-                    className="flex-1"
+                    className="basis-full sm:flex-1 sm:basis-auto"
                   >
                     <Play className="size-4" /> {t('create.launch')}
                   </Button>
@@ -252,6 +254,7 @@ export function Create() {
                     variant="ghost"
                     onClick={() => nav(`/create/${q.id}`)}
                     aria-label={t('create.editAria')}
+                    className="flex-1 sm:flex-none"
                   >
                     <Pencil className="size-4" />
                   </Button>
@@ -259,6 +262,7 @@ export function Create() {
                     variant="ghost"
                     onClick={() => upsert(duplicateQuiz(q))}
                     aria-label={t('create.duplicateAria')}
+                    className="flex-1 sm:flex-none"
                   >
                     <Copy className="size-4" />
                   </Button>
@@ -266,6 +270,7 @@ export function Create() {
                     variant="ghost"
                     onClick={() => exportQuiz(q)}
                     aria-label={t('create.exportAria')}
+                    className="flex-1 sm:flex-none"
                   >
                     <Download className="size-4" />
                   </Button>
@@ -273,6 +278,7 @@ export function Create() {
                     variant="ghost"
                     onClick={() => setPendingDelete(q)}
                     aria-label={t('create.deleteAria')}
+                    className="flex-1 sm:flex-none"
                   >
                     <Trash2 className="size-4" />
                   </Button>
@@ -284,14 +290,14 @@ export function Create() {
       ) : null}
 
       <section className="mt-6">
-        <h2 className="mb-2 text-sm uppercase tracking-widest text-white/40">
+        <h2 className="mb-2 text-sm uppercase tracking-widest text-white/60">
           {t('create.demoQuizzes')}
         </h2>
         <div className="flex flex-col gap-3">
           {DEMO_QUIZZES.map(q => (
             <Card
               key={q.id}
-              className="flex items-center justify-between gap-4"
+              className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
             >
               <div>
                 <p className="font-semibold">{q.title}</p>
@@ -312,6 +318,7 @@ export function Create() {
                   {...guard.disabledProps}
                   onClick={guard.wrap(() => host(q))}
                   disabled={busy !== null}
+                  className="flex-1"
                 >
                   <Play className="size-4" /> {t('create.launch')}
                 </Button>

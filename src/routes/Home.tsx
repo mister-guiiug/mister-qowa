@@ -13,13 +13,15 @@ import { Screen, Button } from '../lib/ui';
 import { AppFooter } from '../components/AppFooter';
 import { FamilyLinks } from '../components/FamilyLinks';
 import { PwaInstallPrompt } from '@mister-guiiug/dev-pwa-config/react/pwa-install-prompt';
+import { LabelsProvider } from '@mister-guiiug/dev-pwa-config/react/labels';
 import { useGameStore } from '../store/gameStore';
 import { useProfile } from '../store/profileStore';
 import { BADGE_EMOJI } from '../lib/profile';
-import { useT } from '../i18n';
+import { useLang, useT } from '../i18n';
 
 export function Home() {
   const t = useT();
+  const lang = useLang(s => s.lang);
   const nav = useNavigate();
   const [enCours, demarreLaTransition] = useTransition();
   const [ciblePendante, setCiblePendante] = useState<string | null>(null);
@@ -111,14 +113,14 @@ export function Home() {
           <button
             type="button"
             onClick={reset}
-            className="text-xs text-white/40 hover:text-white/70"
+            className="min-h-11 px-4 text-sm text-white/50 hover:text-white/70"
           >
             {t('home.quit')}
           </button>
         </div>
       ) : null}
 
-      <div className="mt-10 flex flex-col gap-3">
+      <div className="mt-8 flex flex-col gap-3 sm:mt-10">
         <Button
           full
           onClick={() => versLEcran('/create')}
@@ -146,12 +148,12 @@ export function Home() {
       {/* Deux entrées secondaires : l'historique, et le compte — la seule
           porte vers la déconnexion et la suppression, qui n'existaient
           nulle part. */}
-      <div className="mt-4 flex flex-wrap items-center justify-center gap-5">
+      <div className="mt-2 flex flex-wrap items-center justify-center gap-1">
         <button
           type="button"
           onClick={() => versLEcran('/history')}
           aria-busy={occupe('/history')}
-          className="inline-flex items-center justify-center gap-1.5 text-sm text-white/50 hover:text-white"
+          className="inline-flex min-h-11 items-center justify-center gap-1.5 px-2 text-sm text-white/50 hover:text-white"
         >
           {pastille('/history', History, 'size-4')} {t('home.myGames')}
         </button>
@@ -159,7 +161,7 @@ export function Home() {
           type="button"
           onClick={() => versLEcran('/account')}
           aria-busy={occupe('/account')}
-          className="inline-flex items-center justify-center gap-1.5 text-sm text-white/50 hover:text-white"
+          className="inline-flex min-h-11 items-center justify-center gap-1.5 px-2 text-sm text-white/50 hover:text-white"
         >
           {pastille('/account', UserCog, 'size-4')} {t('home.myAccount')}
         </button>
@@ -173,7 +175,12 @@ export function Home() {
       {/* `dismissKey` REPREND LA CLÉ DU BANDEAU MAISON : le socle la lit comme
           un refus d'avant sa cadence et le traduit en report d'un mois, au lieu
           de reproposer l'installation à qui l'avait déjà écartée. */}
-      <PwaInstallPrompt dismissKey="mister-qowa:install-dismissed" />
+      <LabelsProvider locale={lang}>
+        <PwaInstallPrompt
+          dismissKey="mister-qowa:install-dismissed"
+          className="mt-4"
+        />
+      </LabelsProvider>
       <AppFooter />
       {/* Le code source, le soutien et le signalement : ici et sur le Compte,
           nulle part ailleurs (règle famille du 06/09/2026). */}

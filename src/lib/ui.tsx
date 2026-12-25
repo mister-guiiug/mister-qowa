@@ -1,5 +1,6 @@
 /** Primitives UI partagées (Tailwind v4). Mobile-first, contrastées, tactiles. */
 import type { ComponentProps, ReactNode } from 'react';
+import { ArrowLeft } from 'lucide-react';
 
 export function Screen({
   children,
@@ -10,10 +11,31 @@ export function Screen({
 }) {
   return (
     <main
-      className={`mx-auto flex min-h-dvh w-full max-w-xl flex-col px-4 py-6 ${className}`}
+      // Marges d'au moins l'encoche et la barre d'accueil : `viewport-fit=cover`
+      // fait passer la page dessous une fois l'app installée.
+      className={`mx-auto flex min-h-dvh w-full max-w-xl flex-col pt-[max(1rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] sm:py-6 ${className}`}
     >
       {children}
     </main>
+  );
+}
+
+/** Lien de retour en tête d'écran : discret à l'œil, 44 px sous le doigt. */
+export function BackButton({
+  onClick,
+  children,
+}: {
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="-ml-2 mb-1 inline-flex min-h-11 items-center gap-1 self-start px-2 text-sm text-white/60 hover:text-white"
+    >
+      <ArrowLeft className="size-4" /> {children}
+    </button>
   );
 }
 
@@ -38,11 +60,14 @@ export function Card({
 type ButtonProps = ComponentProps<'button'> & {
   variant?: 'primary' | 'ghost' | 'danger';
   full?: boolean;
+  /** Marges et texte réduits, même hauteur tactile (rangées de boutons). */
+  compact?: boolean;
 };
 
 export function Button({
   variant = 'primary',
   full = false,
+  compact = false,
   className = '',
   ...props
 }: ButtonProps) {
@@ -58,9 +83,9 @@ export function Button({
       // le bouton focusable — l'utilisateur doit pouvoir DÉCOUVRIR le motif.
       // Sans cette paire de variantes, un bouton gardé resterait plein contraste
       // et donnerait envie de cliquer.
-      className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-5 py-3 text-base font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 ${
+      className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl py-3 font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 ${
         styles[variant]
-      } ${full ? 'w-full' : ''} ${className}`}
+      } ${compact ? 'px-3 text-sm' : 'px-5 text-base'} ${full ? 'w-full' : ''} ${className}`}
       {...props}
     />
   );

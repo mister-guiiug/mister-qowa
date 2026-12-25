@@ -17,7 +17,7 @@ const TIME_OPTIONS = [10000, 15000, 20000, 30000, 60000];
 const POINTS_OPTIONS = [500, 1000, 2000];
 
 const field =
-  'rounded-xl bg-white/10 px-3 py-2 outline-none ring-1 ring-white/15 focus:ring-brand';
+  'min-h-11 min-w-0 rounded-xl bg-white/10 px-3 py-2 text-base outline-none ring-1 ring-white/15 focus:ring-brand';
 
 export function QuestionEditor({
   q,
@@ -59,7 +59,7 @@ export function QuestionEditor({
 
   return (
     <div className="rounded-3xl bg-white/5 p-4 ring-1 ring-white/10">
-      <div className="mb-3 flex items-center justify-between gap-2">
+      <div className="mb-2 flex items-center justify-between gap-2">
         <span className="font-display text-lg">
           {tr('qe.questionN', { n: index + 1 })}
         </span>
@@ -69,7 +69,7 @@ export function QuestionEditor({
             onClick={() => onMove(-1)}
             disabled={index === 0}
             aria-label={tr('qe.moveUp')}
-            className="rounded-lg p-1.5 text-white/60 hover:bg-white/10 disabled:opacity-30"
+            className="inline-flex size-11 items-center justify-center rounded-lg text-white/60 hover:bg-white/10 disabled:opacity-30"
           >
             <ArrowUp className="size-4" />
           </button>
@@ -78,7 +78,7 @@ export function QuestionEditor({
             onClick={() => onMove(1)}
             disabled={index === count - 1}
             aria-label={tr('qe.moveDown')}
-            className="rounded-lg p-1.5 text-white/60 hover:bg-white/10 disabled:opacity-30"
+            className="inline-flex size-11 items-center justify-center rounded-lg text-white/60 hover:bg-white/10 disabled:opacity-30"
           >
             <ArrowDown className="size-4" />
           </button>
@@ -86,7 +86,7 @@ export function QuestionEditor({
             type="button"
             onClick={onRemove}
             aria-label={tr('qe.removeQuestion')}
-            className="rounded-lg p-1.5 text-rose-300 hover:bg-rose-500/15"
+            className="inline-flex size-11 items-center justify-center rounded-lg text-rose-300 hover:bg-rose-500/15"
           >
             <Trash2 className="size-4" />
           </button>
@@ -132,7 +132,7 @@ export function QuestionEditor({
                 onClick={() =>
                   set({ mediaUrl: undefined, mediaAlt: undefined })
                 }
-                className="text-sm text-rose-300 hover:text-rose-200"
+                className="min-h-11 px-2 text-sm text-rose-300 hover:text-rose-200"
               >
                 {tr('qe.removeImage')}
               </button>
@@ -145,12 +145,12 @@ export function QuestionEditor({
               aria-label={tr('qe.mediaAltAria', { n: index + 1 })}
               className={field}
             />
-            <p className="text-xs text-white/40">{tr('qe.mediaAltHint')}</p>
+            <p className="text-xs text-white/60">{tr('qe.mediaAltHint')}</p>
           </div>
         ) : (
           <label
             {...guard.disabledProps}
-            className="inline-flex w-fit cursor-pointer items-center gap-2 rounded-xl bg-white/10 px-3 py-2 text-sm hover:bg-white/15 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+            className="inline-flex min-h-11 w-fit cursor-pointer items-center gap-2 rounded-xl bg-white/10 px-3 text-sm hover:bg-white/15 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
           >
             <input
               type="file"
@@ -179,14 +179,16 @@ export function QuestionEditor({
             {q.options.map((o, i) => (
               <div key={o.id} className="flex items-center gap-2">
                 {q.type === 'multiple_choice' ? (
-                  <input
-                    type="radio"
-                    name={`correct-${q.id}`}
-                    checked={q.correctOptionId === o.id}
-                    onChange={() => set({ correctOptionId: o.id })}
-                    aria-label={tr('qe.correctAnswerAria')}
-                    className="size-5 accent-answer-green"
-                  />
+                  <label className="-mx-2.5 flex size-11 shrink-0 cursor-pointer items-center justify-center">
+                    <input
+                      type="radio"
+                      name={`correct-${q.id}`}
+                      checked={q.correctOptionId === o.id}
+                      onChange={() => set({ correctOptionId: o.id })}
+                      aria-label={tr('qe.correctAnswerAria')}
+                      className="size-6 accent-answer-green"
+                    />
+                  </label>
                 ) : null}
                 <input
                   value={o.label}
@@ -213,7 +215,7 @@ export function QuestionEditor({
                       })
                     }
                     aria-label={tr('qe.removeOption')}
-                    className="rounded-lg p-1.5 text-white/50 hover:bg-white/10"
+                    className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-white/50 hover:bg-white/10"
                   >
                     <X className="size-4" />
                   </button>
@@ -224,13 +226,13 @@ export function QuestionEditor({
               <button
                 type="button"
                 onClick={() => set({ options: [...q.options, blankOption()] })}
-                className="inline-flex items-center gap-1 self-start text-sm text-brand-soft hover:text-white"
+                className="inline-flex min-h-11 items-center gap-1 self-start pr-3 text-sm text-brand-soft hover:text-white"
               >
                 <Plus className="size-4" /> {tr('qe.addOption')}
               </button>
             ) : null}
             {q.type === 'multiple_choice' ? (
-              <p className="text-xs text-white/40">{tr('qe.correctHint')}</p>
+              <p className="text-xs text-white/60">{tr('qe.correctHint')}</p>
             ) : null}
           </div>
         ) : null}
@@ -246,7 +248,7 @@ export function QuestionEditor({
                 key={key}
                 type="button"
                 onClick={() => set({ correct: v })}
-                className={`flex-1 rounded-xl px-4 py-2 font-semibold ${
+                className={`min-h-11 flex-1 rounded-xl px-4 py-2 font-semibold ${
                   q.correct === v ? 'bg-answer-green text-white' : 'bg-white/10'
                 }`}
               >
@@ -286,7 +288,7 @@ export function QuestionEditor({
                       })
                     }
                     aria-label={tr('qe.remove')}
-                    className="rounded-lg p-1.5 text-white/50 hover:bg-white/10"
+                    className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-white/50 hover:bg-white/10"
                   >
                     <X className="size-4" />
                   </button>
@@ -298,16 +300,16 @@ export function QuestionEditor({
               onClick={() =>
                 set({ acceptedAnswers: [...q.acceptedAnswers, ''] })
               }
-              className="inline-flex items-center gap-1 self-start text-sm text-brand-soft hover:text-white"
+              className="inline-flex min-h-11 items-center gap-1 self-start pr-3 text-sm text-brand-soft hover:text-white"
             >
               <Plus className="size-4" /> {tr('qe.addAcceptedAnswer')}
             </button>
-            <label className="flex items-center gap-2 text-sm text-white/70">
+            <label className="flex min-h-11 items-center gap-2 text-sm text-white/70">
               <input
                 type="checkbox"
                 checked={q.caseSensitive}
                 onChange={e => set({ caseSensitive: e.target.checked })}
-                className="size-4 accent-brand"
+                className="size-5 accent-brand"
               />
               {tr('qe.caseSensitive')}
             </label>
@@ -328,7 +330,7 @@ export function QuestionEditor({
 
         {/* Réglages : temps + points */}
         <div className="flex gap-2">
-          <label className="flex flex-1 flex-col gap-1 text-xs text-white/50">
+          <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-white/50">
             {tr('qe.time')}
             <select
               value={q.timeLimitMs}
@@ -343,7 +345,7 @@ export function QuestionEditor({
             </select>
           </label>
           {q.type !== 'poll' ? (
-            <label className="flex flex-1 flex-col gap-1 text-xs text-white/50">
+            <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-white/50">
               {tr('qe.points')}
               <select
                 value={q.basePoints}

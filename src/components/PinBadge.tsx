@@ -7,7 +7,7 @@ export function PinBadge({ pin }: { pin: string }) {
       <p className="text-xs uppercase tracking-[0.3em] text-white/50">
         {t('pin.label')}
       </p>
-      <p className="font-display text-5xl tracking-[0.25em] text-brand-soft">
+      <p className="pl-[0.2em] font-display text-[clamp(2.25rem,12vw,3rem)] leading-tight tracking-[0.2em] text-brand-soft">
         {pin}
       </p>
     </div>

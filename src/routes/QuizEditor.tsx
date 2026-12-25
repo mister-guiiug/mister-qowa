@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Plus, Save } from 'lucide-react';
-import { Screen, Button } from '../lib/ui';
+import { Plus, Save } from 'lucide-react';
+import { Screen, BackButton, Button } from '../lib/ui';
 import { QuestionEditor } from '../components/QuestionEditor';
 import { useQuizLibrary } from '../store/quizStore';
 import {
@@ -82,16 +82,14 @@ export function QuizEditor() {
 
   return (
     <Screen>
-      <button
-        type="button"
+      <BackButton
         onClick={() => {
           clearDraft();
           nav('/create');
         }}
-        className="mb-4 inline-flex items-center gap-1 self-start text-sm text-white/60 hover:text-white"
       >
-        <ArrowLeft className="size-4" /> {t('editor.cancel')}
-      </button>
+        {t('editor.cancel')}
+      </BackButton>
       <h1 className="font-display text-3xl">
         {quizId ? t('editor.titleEdit') : t('editor.titleNew')}
       </h1>

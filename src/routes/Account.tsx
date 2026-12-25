@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, LogOut, TriangleAlert } from 'lucide-react';
+import { LogOut, TriangleAlert } from 'lucide-react';
 import { ConfirmDialog } from '@mister-guiiug/dev-pwa-config/react/confirm-dialog';
 import { ConsentSection } from '@mister-guiiug/dev-pwa-config/react/consent-section';
 import { PrivacyNotice } from '@mister-guiiug/dev-pwa-config/react/privacy-notice';
 import { LabelsProvider } from '@mister-guiiug/dev-pwa-config/react/labels';
 import { createLogger } from '@mister-guiiug/dev-pwa-config/logger';
-import { Screen, Card, Button } from '../lib/ui';
+import { Screen, BackButton, Card, Button } from '../lib/ui';
 import { deleteMyAccount, outcomeMessageKey } from '../lib/account';
 import { useT, useLang, type Key } from '../i18n';
 import { FamilyLinks } from '../components/FamilyLinks';
@@ -102,13 +102,7 @@ export function Account() {
 
   return (
     <Screen>
-      <button
-        type="button"
-        onClick={() => nav('/')}
-        className="mb-4 inline-flex items-center gap-1 self-start text-sm text-white/60 hover:text-white"
-      >
-        <ArrowLeft className="size-4" /> {t('common.home')}
-      </button>
+      <BackButton onClick={() => nav('/')}>{t('common.home')}</BackButton>
       <h1 className="font-display text-3xl">{t('account.title')}</h1>
 
       {notice ? (
@@ -204,7 +198,7 @@ export function Account() {
             onChange={e => setTyped(e.target.value)}
             autoComplete="off"
             spellCheck={false}
-            className="rounded-2xl bg-white/10 px-4 py-3 font-mono uppercase tracking-widest outline-none ring-1 ring-white/15 focus:ring-rose-400"
+            className="rounded-2xl bg-white/10 px-4 py-3 font-mono text-base uppercase tracking-widest outline-none ring-1 ring-white/15 focus:ring-rose-400"
           />
         </label>
 
