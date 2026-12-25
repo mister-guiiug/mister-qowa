@@ -13,7 +13,8 @@ import {
  */
 type Partie = {
   hote: Page;
-  rejoindre: (pseudo: string) => Promise<Page>;
+  pin: string;
+  rejoindre: (pseudo: string, equipe?: string) => Promise<Page>;
 };
 
 const bouton = (page: Page, name: string) =>
@@ -55,8 +56,10 @@ const aspect = (reponse: Locator) =>
     ];
   });
 
-const test = base.extend<{ partie: Partie }>({
-  partie: async ({ browser, contextOptions }, jouer) => {
+const test = base.extend<{ mode: string; partie: Partie }>({
+  /** Case à cocher avant de lancer le quiz ; vide pour une partie ordinaire. */
+  mode: ['', { option: true }],
+  partie: async ({ browser, contextOptions, mode }, jouer) => {
     const contexts: Awaited<ReturnType<Browser['newContext']>>[] = [];
     const ouvrir = async () => {
       const context = await browser.newContext(contextOptions);
@@ -67,6 +70,7 @@ const test = base.extend<{ partie: Partie }>({
 
     const hote = await ouvrir();
     await hote.goto('/#/create');
+    if (mode) await hote.getByLabel(mode, { exact: true }).check();
     await bouton(hote, 'Lancer').click();
     await expect(hote).toHaveURL(/#\/host\//);
     // Lu à l'écran, comme le ferait un joueur.
@@ -76,11 +80,13 @@ const test = base.extend<{ partie: Partie }>({
 
     await jouer({
       hote,
-      rejoindre: async pseudo => {
+      pin,
+      rejoindre: async (pseudo, equipe) => {
         const joueur = await ouvrir();
         await joueur.goto(`/#/join?pin=${pin}`);
         await joueur.getByLabel('Ton pseudo').fill(pseudo);
         await bouton(joueur, 'Entrer dans la partie').click();
+        if (equipe) await bouton(joueur, equipe).click();
         await expect(joueur.getByText(`Bienvenue ${pseudo} !`)).toBeVisible();
         await expect(
           hote.getByRole('button', { name: `Exclure ${pseudo}` })
@@ -416,4 +422,133 @@ test("l'écran projeté montre tout, même les contenus les plus longs", async (
   });
   await expect(ecran.getByText(quarante(5))).toBeVisible();
   await formats();
+});
+
+test.describe('en équipes', () => {
+  test.use({ mode: 'Mode équipe' });
+
+  test('les points des joueurs font ceux de leur équipe', async ({
+    partie,
+  }) => {
+    const { hote, rejoindre } = partie;
+    const ecran = await projeter(hote);
+    const alice = await rejoindre('Alice', 'Rouge');
+    const bob = await rejoindre('Bob', 'Rouge');
+    const chloe = await rejoindre('Chloé', 'Bleu');
+    const equipes = (page: Page) =>
+      page.getByRole('listitem').filter({ hasText: /Rouge|Bleu/ });
+    const points = async (nom: string) =>
+      Number(
+        /\d+$/.exec(
+          await hote.getByRole('listitem').filter({ hasText: nom }).innerText()
+        )?.[0]
+      );
+
+    await bouton(hote, 'Démarrer la partie').click();
+    await bouton(alice, 'Canberra').click();
+    await bouton(bob, 'Canberra').click();
+    await bouton(chloe, 'Sydney').click();
+    // Le même classement chez l'hôte, les joueurs et à l'écran projeté.
+    for (const page of [hote, alice, chloe, ecran])
+      await expect(equipes(page)).toHaveText([/^1Rouge\d{4}$/, /^2Bleu0$/]);
+    expect(await points('Rouge')).toBe(
+      (await points('Alice')) + (await points('Bob'))
+    );
+    await toutTient(ecran);
+
+    await bouton(hote, 'Terminer & podium').click();
+    await expect(chloe.getByText(/^Tu finis 3e/)).toBeVisible();
+    for (const page of [hote, chloe, ecran])
+      await expect(equipes(page)).toHaveText([/^1Rouge/, /^2Bleu/]);
+    await toutTient(ecran);
+
+    // À la revanche, chacun garde son équipe et repart de zéro.
+    await bouton(hote, 'Rejouer avec les mêmes').click();
+    await bouton(hote, 'Démarrer la partie').click();
+    await bouton(chloe, 'Canberra').click();
+    await bouton(alice, 'Sydney').click();
+    await bouton(bob, 'Sydney').click();
+    await expect(equipes(hote)).toHaveText([/^1Bleu[1-9]\d*$/, /^2Rouge0$/]);
+  });
+});
+
+test.describe('en élimination', () => {
+  test.use({ mode: 'Mode élimination' });
+
+  test('une erreur sort de la course, jusqu’au dernier en lice', async ({
+    partie,
+  }) => {
+    const { hote, rejoindre } = partie;
+    const alice = await rejoindre('Alice');
+    const bob = await rejoindre('Bob');
+    const chloe = await rejoindre('Chloé');
+    const elimine = (page: Page) => page.getByText('💀 Éliminé');
+    const classement = hote.getByRole('heading', { name: 'Classement' });
+
+    await bouton(hote, 'Démarrer la partie').click();
+    await bouton(alice, 'Canberra').click();
+    await bouton(chloe, 'Canberra').click();
+    await bouton(bob, 'Sydney').click();
+    await expect(classement).toBeVisible();
+    await expect(hote.getByText(/2 joueurs encore en lice/)).toBeVisible();
+    // Il l'apprend tout de suite, pas à la question suivante.
+    await expect(bob.getByText('Raté !')).toBeVisible();
+    await expect(elimine(bob)).toBeVisible();
+    await expect(elimine(alice)).toBeHidden();
+
+    // Spectateur : il ne peut plus répondre, et on ne l'attend plus.
+    await bouton(hote, 'Question suivante').click();
+    await expect(bob.getByText('Question 2/5')).toBeVisible();
+    await expect(elimine(bob)).toBeVisible();
+    await expect(bouton(bob, 'Vrai')).toBeDisabled();
+    await bouton(alice, 'Vrai').click();
+    await bouton(chloe, 'Faux').click();
+    await expect(classement).toBeVisible({ timeout: 5_000 });
+    await expect(bob.getByText('Question 2/5')).toBeHidden();
+    await expect(elimine(bob)).toBeVisible();
+    await expect(bob.getByText('Pas de réponse')).toBeHidden();
+    await expect(elimine(chloe)).toBeVisible();
+
+    // Plus qu'une en lice : la partie s'arrête là.
+    await expect(bouton(hote, 'Question suivante')).toBeHidden();
+    await bouton(hote, 'Terminer & podium').click();
+    await expect(alice.getByText('Tu finis 1er ! 🎉')).toBeVisible();
+
+    // La revanche remet tout le monde en course.
+    await bouton(hote, 'Rejouer avec les mêmes').click();
+    await bouton(hote, 'Démarrer la partie').click();
+    await expect(bouton(bob, 'Canberra')).toBeEnabled();
+    await expect(elimine(bob)).toBeHidden();
+  });
+});
+
+test('un joueur exclu ne revient pas, et on joue sans lui', async ({
+  partie,
+}) => {
+  const { hote, pin, rejoindre } = partie;
+  const alice = await rejoindre('Alice');
+  const bob = await rejoindre('Bob');
+
+  await bouton(hote, 'Exclure Bob').click();
+  const retire = bob.getByText('Tu as été retiré', { exact: true });
+  await expect(retire).toBeVisible();
+  await expect(hote.getByText('1 joueur connecté')).toBeVisible();
+
+  // Ni en rechargeant, ni en ressaisissant le code.
+  await bob.reload();
+  await expect(retire).toBeVisible();
+  await bouton(bob, 'Retour à l’accueil').click();
+  await bob.goto(`/#/join?pin=${pin}`);
+  await bouton(bob, 'Entrer dans la partie').click();
+  await expect(
+    bob.getByText('Tu as été retiré de cette partie.')
+  ).toBeVisible();
+  expect(await ficheServeur(hote, 'Bob')).toBeUndefined();
+
+  await bouton(hote, 'Démarrer la partie').click();
+  await bouton(alice, 'Canberra').click();
+  await expect(hote.getByRole('heading', { name: 'Classement' })).toBeVisible({
+    timeout: 5_000,
+  });
+  await expect(hote.getByRole('listitem').getByText('Bob')).toBeHidden();
 });
