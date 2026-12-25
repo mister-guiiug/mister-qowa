@@ -2,6 +2,7 @@ import { m } from 'framer-motion';
 import { Trophy } from 'lucide-react';
 import type { LeaderboardEntry } from '@shared/contracts';
 import { Confetti } from './Confetti';
+import { EliminatedMark } from './EliminatedMark';
 
 const MEDALS = ['🥇', '🥈', '🥉'];
 const HEIGHTS = ['h-40', 'h-28', 'h-20'];
@@ -48,7 +49,7 @@ export function Podium({
               <span
                 className={`font-display tabular-nums text-white/70 ${large ? 'text-2xl' : ''}`}
               >
-                {e.total}
+                {e.eliminated ? <EliminatedMark /> : null} {e.total}
               </span>
               <div
                 className={`w-full rounded-t-2xl bg-brand/80 ${HEIGHTS[rank]}`}

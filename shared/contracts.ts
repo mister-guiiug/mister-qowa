@@ -119,6 +119,8 @@ export const leaderboardEntrySchema = z.object({
   pseudo: z.string(),
   total: z.number().int().nonnegative(),
   avatar: z.string().optional(),
+  /** Mode élimination : classé derrière tous les survivants. */
+  eliminated: z.boolean().optional(),
 });
 export type LeaderboardEntry = z.infer<typeof leaderboardEntrySchema>;
 

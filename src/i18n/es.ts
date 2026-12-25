@@ -326,6 +326,7 @@ export const es = {
   'guard.offline': 'No disponible sin conexión — esto necesita red.',
   'pin.label': 'Código PIN',
   'leaderboard.empty': 'Nadie por ahora…',
+  'leaderboard.eliminated': 'Eliminado',
   'install.prompt': '¿Instalar Mister Qowa en tu dispositivo?',
   'install.action': 'Instalar',
 

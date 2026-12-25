@@ -109,7 +109,9 @@ async function ficheServeur(hote: Page, pseudo: string) {
     string,
     { pseudo: string; lastSeen?: number }
   > | null;
-  return Object.values(joueurs ?? {}).find(j => j.pseudo === pseudo);
+  const [uid, fiche] =
+    Object.entries(joueurs ?? {}).find(([, j]) => j.pseudo === pseudo) ?? [];
+  return fiche && { uid, ...fiche };
 }
 
 /** Écrit dans la partie en administrateur, pour des contenus hors norme. */
@@ -479,6 +481,7 @@ test.describe('en élimination', () => {
     partie,
   }) => {
     const { hote, rejoindre } = partie;
+    const ecran = await projeter(hote);
     const alice = await rejoindre('Alice');
     const bob = await rejoindre('Bob');
     const chloe = await rejoindre('Chloé');
@@ -496,6 +499,10 @@ test.describe('en élimination', () => {
     await expect(elimine(bob)).toBeVisible();
     await expect(elimine(alice)).toBeHidden();
 
+    // Chloé mène largement aux points, puis se trompe.
+    const { uid } = (await ficheServeur(hote, 'Chloé'))!;
+    await ecrireServeur(hote, `scores/${uid}`, { total: 9000 });
+
     // Spectateur : il ne peut plus répondre, et on ne l'attend plus.
     await bouton(hote, 'Question suivante').click();
     await expect(bob.getByText('Question 2/5')).toBeVisible();
@@ -509,10 +516,21 @@ test.describe('en élimination', () => {
     await expect(bob.getByText('Pas de réponse')).toBeHidden();
     await expect(elimine(chloe)).toBeVisible();
 
+    // Survivre passe avant les points ; le crâne explique l'ordre affiché.
+    for (const page of [hote, bob, ecran])
+      await expect(
+        page.getByRole('listitem').filter({ hasText: /Alice|Bob|Chloé/ })
+      ).toHaveText([
+        /^1.*Alice\d+$/,
+        /^2.*Chloé.*💀.*9000$/,
+        /^3.*Bob.*💀.*0$/,
+      ]);
+
     // Plus qu'une en lice : la partie s'arrête là.
     await expect(bouton(hote, 'Question suivante')).toBeHidden();
     await bouton(hote, 'Terminer & podium').click();
     await expect(alice.getByText('Tu finis 1er ! 🎉')).toBeVisible();
+    await expect(chloe.getByText(/^Tu finis 2e/)).toBeVisible();
 
     // La revanche remet tout le monde en course.
     await bouton(hote, 'Rejouer avec les mêmes').click();

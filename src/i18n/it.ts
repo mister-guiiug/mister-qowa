@@ -329,6 +329,7 @@ export const it = {
   'install.prompt': 'Installare Mister Qowa sul tuo dispositivo?',
   'install.action': 'Installa',
   'leaderboard.empty': 'Ancora nessuno…',
+  'leaderboard.eliminated': 'Eliminato',
 
   // errori
   'err.generic': 'Si è verificato un errore.',

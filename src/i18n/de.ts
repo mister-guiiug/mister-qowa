@@ -327,6 +327,7 @@ export const de = {
   'install.prompt': 'Mister Qowa auf deinem Gerät installieren?',
   'install.action': 'Installieren',
   'leaderboard.empty': 'Noch niemand…',
+  'leaderboard.eliminated': 'Ausgeschieden',
 
   // Fehler
   'err.generic': 'Ein Fehler ist aufgetreten.',

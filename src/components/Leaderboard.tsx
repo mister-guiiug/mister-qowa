@@ -1,5 +1,6 @@
 import { m } from 'framer-motion';
 import type { LeaderboardEntry } from '@shared/contracts';
+import { EliminatedMark } from './EliminatedMark';
 import { useT } from '../i18n';
 
 export function Leaderboard({
@@ -35,6 +36,7 @@ export function Leaderboard({
             </span>
             {e.avatar ? <span aria-hidden>{e.avatar}</span> : null}
             <span className="truncate font-semibold">{e.pseudo}</span>
+            {e.eliminated ? <EliminatedMark /> : null}
           </span>
           <span className="shrink-0 font-display tabular-nums">{e.total}</span>
         </m.li>

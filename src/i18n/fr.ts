@@ -243,6 +243,7 @@ export const fr = {
   'host.inPlaySuffix': v => ` · 💀 ${v.n} en lice`,
   'host.leaderboardTitle': 'Classement',
   'leaderboard.empty': 'Personne pour l’instant…',
+  'leaderboard.eliminated': 'Éliminé',
   'host.survivorsLine': v =>
     `💀 ${v.n} joueur${frPlural(Number(v.n))} encore en lice`,
   'host.nextQuestion': 'Question suivante',

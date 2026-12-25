@@ -7,6 +7,7 @@
 import type { Player, Question, Score, PlayerReveal } from './contracts';
 import { isCorrect, correctChoiceOf, basePointsOf } from './game';
 import { computeScore } from './scoring';
+import { LEADERBOARD_TOP } from './gameState';
 
 export interface RoundAnswer {
   choice: string;
@@ -117,4 +118,34 @@ export function tallyAnswers(
     if (isCorrect(q, a.choice)) correct += 1;
   }
   return { answered: Object.keys(answers).length, correct };
+}
+
+export type PlayerLite = { pseudo: string; teamId?: string; avatar?: string };
+
+/**
+ * Classement tronqué (avec avatar quand présent) à partir des scores. En mode
+ * élimination, survivre prime : les joueurs encore en lice passent devant les
+ * éliminés, quels que soient les points.
+ */
+export function buildRanking(
+  scores: Record<string, Score>,
+  players: Record<string, PlayerLite>
+) {
+  return Object.entries(scores)
+    .map(([pid, s]) => {
+      const av = players[pid]?.avatar;
+      return {
+        uid: pid,
+        pseudo: players[pid]?.pseudo ?? '?',
+        total: s.total,
+        ...(av ? { avatar: av } : {}),
+        ...(s.eliminated ? { eliminated: true } : {}),
+      };
+    })
+    .sort(
+      (a, b) =>
+        Number(a.eliminated ?? false) - Number(b.eliminated ?? false) ||
+        b.total - a.total
+    )
+    .slice(0, LEADERBOARD_TOP);
 }
