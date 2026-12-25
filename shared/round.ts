@@ -4,7 +4,7 @@
  * nouveaux scores, le reveal par joueur et la bonne réponse. Aucune dépendance
  * Firebase : c'est le cœur métier, exercé directement par les tests.
  */
-import type { Question, Score, PlayerReveal } from './contracts';
+import type { Player, Question, Score, PlayerReveal } from './contracts';
 import { isCorrect, correctChoiceOf, basePointsOf } from './game';
 import { computeScore } from './scoring';
 
@@ -89,6 +89,22 @@ export function eliminateAfterRound(
     const a = answers[pid];
     return !a || !isCorrect(q, a.choice);
   });
+}
+
+/**
+ * Plus personne à attendre : tous les joueurs présents et encore en course ont
+ * répondu. Un joueur déconnecté (`lastSeen`) ne retient pas les autres.
+ */
+export function everyoneAnswered(
+  players: Record<string, Player>,
+  scores: Record<string, Score>,
+  answered: string[]
+): boolean {
+  if (answered.length === 0) return false;
+  const done = new Set(answered);
+  return Object.entries(players).every(
+    ([pid, p]) => done.has(pid) || p.lastSeen || scores[pid]?.eliminated
+  );
 }
 
 /** Compte réponses & bonnes réponses d'une question (pour les stats post-partie). */

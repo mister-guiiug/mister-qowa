@@ -221,20 +221,24 @@ export function useSessionMeta(sessionId: string | null): {
 export interface AnswerStats {
   count: number;
   byChoice: Record<string, number>;
+  /** Joueurs ayant répondu. */
+  uids: string[];
 }
+
+const NO_ANSWERS: AnswerStats = { count: 0, byChoice: {}, uids: [] };
 
 /** Stats de réponses de la question courante (HOST uniquement — lit /answers). */
 export function useAnswerStats(
   sessionId: string | null,
   questionId: string | null
 ): AnswerStats {
-  const [stats, setStats] = useState<AnswerStats>({ count: 0, byChoice: {} });
+  const [stats, setStats] = useState(NO_ANSWERS);
   // Remise à zéro pendant le rendu au changement de question (cf. useRtdbValue).
   const statsKey = `${sessionId ?? ''}#${questionId ?? ''}`;
   const [lastStatsKey, setLastStatsKey] = useState(statsKey);
   if (statsKey !== lastStatsKey) {
     setLastStatsKey(statsKey);
-    setStats({ count: 0, byChoice: {} });
+    setStats(NO_ANSWERS);
   }
   useEffect(() => {
     if (!sessionId || !questionId) return;
@@ -254,7 +258,7 @@ export function useAnswerStats(
             byChoice[a.choice] = (byChoice[a.choice] ?? 0) + 1;
           }
         }
-        setStats({ count: seen.size, byChoice });
+        setStats({ count: seen.size, byChoice, uids: [...seen] });
       },
       err => reportError(err, { type: 'rtdb', path: 'answers' })
     );

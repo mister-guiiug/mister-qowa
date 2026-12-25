@@ -200,20 +200,22 @@ export async function closeQuestion(
   index: number
 ): Promise<void> {
   const db = getDb();
-  // Idempotence : on ne score qu'une fois (clôture manuelle + auto-clôture).
-  if ((await get(ref(db, statePath(sessionId)))).val() !== 'QUESTION_ACTIVE')
-    return;
-  addBreadcrumb('host', `closeQuestion#${index}`);
   const q = quiz.questions[index];
   if (!q) return;
-  const [curSnap, ansSnap, scoresSnap, playersSnap, metaSnap] =
+  const [stateSnap, curSnap, ansSnap, scoresSnap, playersSnap, metaSnap] =
     await Promise.all([
+      get(ref(db, statePath(sessionId))),
       get(ref(db, currentPath(sessionId))),
       get(ref(db, answersQuestionPath(sessionId, q.id))),
       get(ref(db, scoresPath(sessionId))),
       get(ref(db, playersPath(sessionId))),
       get(ref(db, metaPath(sessionId))),
     ]);
+  // Idempotence : on ne score qu'une fois (clôture manuelle + auto-clôture).
+  // L'état se lit EN MÊME TEMPS que les scores : lu avant, une autre clôture
+  // passée entre-temps verrait ses points comptés deux fois.
+  if (stateSnap.val() !== 'QUESTION_ACTIVE') return;
+  addBreadcrumb('host', `closeQuestion#${index}`);
   const cur = curSnap.val() as {
     activatedAt?: number;
     pauses?: Record<string, number>;

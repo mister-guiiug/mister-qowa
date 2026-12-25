@@ -25,6 +25,7 @@ import {
 import { useAsyncAction } from '../hooks/useAsyncAction';
 import { feedback } from '../lib/feedback';
 import { AnswerDistribution } from '../components/AnswerDistribution';
+import { answerStyle } from '../components/answerStyles';
 import { JoinQr } from '../components/JoinQr';
 import { useGameStore } from '../store/gameStore';
 import { useQuizLibrary } from '../store/quizStore';
@@ -45,6 +46,8 @@ import {
   currentAppUrl,
   type ShareResult,
 } from '@mister-guiiug/dev-pwa-config/share';
+import { useWakeLock } from '@mister-guiiug/dev-pwa-config/react/use-wake-lock';
+import { everyoneAnswered } from '@shared/round';
 import { shareInfoKey } from '../lib/shareFeedback';
 import { FloatingReactions, ReactionBar } from '../components/Reactions';
 import { TeamLeaderboard } from '../components/TeamLeaderboard';
@@ -55,6 +58,12 @@ import { Leaderboard } from '../components/Leaderboard';
 import { Podium } from '../components/Podium';
 import { useNetworkGuard } from '../hooks/useNetworkGuard';
 import { useErr, useT } from '../i18n';
+
+/**
+ * Tout le monde a répondu : le temps de lire « 3/3 ont répondu », et pour un
+ * joueur dont le réseau vacille de revenir, avant de clore.
+ */
+const ALL_ANSWERED_MS = 1000;
 
 export function Host() {
   const t = useT();
@@ -99,7 +108,13 @@ export function Host() {
   const reactions = useReactions(sessionId ?? null);
   const teamStandings = useTeamLeaderboard(sessionId ?? null);
 
-  // Auto-clôture quand le compte à rebours atteint 0 (closeQuestion est idempotent).
+  // Un écran d'hôte qui s'éteint gèle la partie : c'est lui qui la fait avancer.
+  useWakeLock(!!state && state !== 'PODIUM');
+
+  const allAnswered = everyoneAnswered(players, scores, stats.uids);
+
+  // Auto-clôture quand le compte à rebours atteint 0, ou dès que tout le monde a
+  // répondu (closeQuestion est idempotent). UN SEUL minuteur pour les deux.
   // Deps exhaustives (activatedAt/timeLimitMs/index) + erreurs remontées.
   // En pause : on n'arme pas le timer (la reprise étend timeLimitMs → ré-armement).
   useEffect(() => {
@@ -111,7 +126,9 @@ export function Host() {
         closeQuestion(sessionId, quiz, current.index).catch(e =>
           setError(err(e))
         ),
-      Math.max(0, ms) + 400
+      allAnswered
+        ? Math.min(ALL_ANSWERED_MS, Math.max(0, ms) + 400)
+        : Math.max(0, ms) + 400
     );
     return () => clearTimeout(id);
     // deps volontairement primitives (pas l'objet `current` qui change à chaque snapshot)
@@ -123,6 +140,7 @@ export function Host() {
     current?.activatedAt,
     current?.timeLimitMs,
     current?.index,
+    allAnswered,
     quiz,
     sessionId,
     offset,
@@ -391,14 +409,20 @@ export function Host() {
           ) : null}
           {current.options ? (
             <ul className="grid grid-cols-2 gap-2">
-              {current.options.map(o => (
-                <li
-                  key={o.id}
-                  className="min-w-0 hyphens-auto break-words rounded-xl bg-white/5 p-3 font-medium"
-                >
-                  {o.label}
-                </li>
-              ))}
+              {current.options.map((o, i) => {
+                const { bg, fg, Icon } = answerStyle(i);
+                return (
+                  <li
+                    key={o.id}
+                    className={`flex items-center gap-2 rounded-xl p-3 font-bold ${bg} ${fg}`}
+                  >
+                    <Icon className="size-5 shrink-0" />
+                    <span className="min-w-0 hyphens-auto break-words">
+                      {o.label}
+                    </span>
+                  </li>
+                );
+              })}
             </ul>
           ) : null}
           <p className="text-center text-white/70">

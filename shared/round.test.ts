@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { scoreRound, eliminateAfterRound } from './round';
+import { scoreRound, eliminateAfterRound, everyoneAnswered } from './round';
 import { STREAK_BONUS_PCT } from './gameState';
 import type { Question, Score } from './contracts';
 
@@ -141,5 +141,30 @@ describe('eliminateAfterRound', () => {
       ],
     };
     expect(eliminateAfterRound(poll, {}, players, {})).toEqual([]);
+  });
+});
+
+describe('everyoneAnswered', () => {
+  const p = (lastSeen?: number) => ({
+    pseudo: 'x',
+    joinedAt: 1,
+    ...(lastSeen ? { lastSeen } : {}),
+  });
+
+  it('attend tous les joueurs présents', () => {
+    const players = { a: p(), b: p() };
+    expect(everyoneAnswered(players, {}, ['a'])).toBe(false);
+    expect(everyoneAnswered(players, {}, ['a', 'b'])).toBe(true);
+  });
+
+  it("n'attend ni les absents ni les éliminés", () => {
+    const players = { a: p(), parti: p(99), sorti: p() };
+    const scores = { sorti: { total: 0, streak: 0, eliminated: true } };
+    expect(everyoneAnswered(players, scores, ['a'])).toBe(true);
+  });
+
+  it('ne clôt pas une question sans aucune réponse', () => {
+    expect(everyoneAnswered({}, {}, [])).toBe(false);
+    expect(everyoneAnswered({ parti: p(99) }, {}, [])).toBe(false);
   });
 });
