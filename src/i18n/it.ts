@@ -170,7 +170,10 @@ export const it = {
   'ai.keyPlaceholder': v => `Chiave ${v.provider}`,
   'ai.apiKeyAria': 'Chiave API',
   'ai.modelPlaceholder': v => `Modello (predefinito: ${v.model})`,
-  'ai.modelAria': 'Modello (facoltativo)',
+  'ai.model': 'Modello',
+  'ai.modelDefault': v => `${v.model} (predefinito)`,
+  'ai.modelManual': 'Altro modello…',
+  'ai.modelAria': 'Nome del modello',
   'ai.modelUsed': v =>
     `Modello usato: ${v.model}. La chiave resta nel tuo browser (mai inviata ai nostri server) e va direttamente a ${v.provider}.`,
   'ai.getKey': v => `Ottieni una chiave — ${v.label}`,

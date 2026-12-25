@@ -14,6 +14,7 @@ import {
   useAiSettings,
   effectiveModel,
   DEFAULT_MODELS,
+  KNOWN_MODELS,
   KEY_HELP,
   type AiProvider,
 } from '../store/settingsStore';
@@ -42,6 +43,8 @@ const DIFF_KEY: Record<Difficulty, Key> = {
   moyen: 'ai.diffMoyen',
   difficile: 'ai.diffDifficile',
 };
+/** Valeur de liste « autre modèle » : jamais enregistrée ni envoyée. */
+const MANUAL = '__manual__';
 const LANGUAGES = ['français', 'anglais', 'espagnol', 'allemand', 'italien'];
 
 function correctLabel(q: DraftQuestion): string {
@@ -61,6 +64,24 @@ export function AiGenerate() {
   const setProvider = useAiSettings(s => s.setProvider);
   const setKey = useAiSettings(s => s.setKey);
   const setModel = useAiSettings(s => s.setModel);
+
+  // Saisie manuelle ouverte à la demande. Au chargement, un nom enregistré absent
+  // de la liste l'ouvre de lui-même : il ne doit ni disparaître ni être remplacé.
+  const [manual, setManual] = useState<Partial<Record<AiProvider, boolean>>>(
+    {}
+  );
+  const savedModel = models[provider]?.trim() ?? '';
+  const manualModel =
+    manual[provider] ??
+    (savedModel !== '' && !KNOWN_MODELS[provider].includes(savedModel));
+
+  function pickModel(value: string) {
+    setManual(m => ({ ...m, [provider]: value === MANUAL }));
+    // En manuel on garde le nom courant, prêt à être retouché ; le défaut
+    // s'enregistre vide, pour suivre le défaut de l'app s'il change.
+    if (value !== MANUAL)
+      setModel(provider, value === DEFAULT_MODELS[provider] ? '' : value);
+  }
 
   const [topic, setTopic] = useState('');
   const [sourceText, setSourceText] = useState('');
@@ -352,15 +373,44 @@ export function AiGenerate() {
           autoComplete="off"
           className={field}
         />
-        <input
-          value={models[provider] ?? ''}
-          onChange={e => setModel(provider, e.target.value)}
-          placeholder={t('ai.modelPlaceholder', {
-            model: DEFAULT_MODELS[provider],
-          })}
-          aria-label={t('ai.modelAria')}
-          className={field}
-        />
+        <label className="flex flex-col gap-1">
+          <span className="text-sm text-white/60">{t('ai.model')}</span>
+          <select
+            value={manualModel ? MANUAL : effectiveModel(provider, models)}
+            onChange={e => pickModel(e.target.value)}
+            className={field}
+          >
+            {KNOWN_MODELS[provider].map(m => (
+              <option key={m} value={m} className="bg-[#1a1230]">
+                {m === DEFAULT_MODELS[provider]
+                  ? t('ai.modelDefault', { model: m })
+                  : m}
+              </option>
+            ))}
+            <option value={MANUAL} className="bg-[#1a1230]">
+              {t('ai.modelManual')}
+            </option>
+          </select>
+        </label>
+        {manualModel ? (
+          <input
+            value={models[provider] ?? ''}
+            onChange={e => {
+              // Fige le mode : taper un nom connu ne doit pas fermer le champ.
+              setManual(m => ({ ...m, [provider]: true }));
+              setModel(provider, e.target.value);
+            }}
+            placeholder={t('ai.modelPlaceholder', {
+              model: DEFAULT_MODELS[provider],
+            })}
+            aria-label={t('ai.modelAria')}
+            autoCapitalize="none"
+            autoCorrect="off"
+            autoComplete="off"
+            spellCheck={false}
+            className={field}
+          />
+        ) : null}
 
         <p className="text-xs text-white/60">
           {t('ai.modelUsed', {

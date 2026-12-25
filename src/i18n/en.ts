@@ -173,7 +173,10 @@ export const en = {
   'ai.keyPlaceholder': v => `${v.provider} key`,
   'ai.apiKeyAria': 'API key',
   'ai.modelPlaceholder': v => `Model (default: ${v.model})`,
-  'ai.modelAria': 'Model (optional)',
+  'ai.model': 'Model',
+  'ai.modelDefault': v => `${v.model} (default)`,
+  'ai.modelManual': 'Other model…',
+  'ai.modelAria': 'Model name',
   'ai.modelUsed': v =>
     `Model used: ${v.model}. The key stays in your browser (never sent to our servers) and goes straight to ${v.provider}.`,
   'ai.getKey': v => `Get a key — ${v.label}`,

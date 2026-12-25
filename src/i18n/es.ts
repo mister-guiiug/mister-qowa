@@ -170,7 +170,10 @@ export const es = {
   'ai.keyPlaceholder': v => `Clave ${v.provider}`,
   'ai.apiKeyAria': 'Clave API',
   'ai.modelPlaceholder': v => `Modelo (por defecto: ${v.model})`,
-  'ai.modelAria': 'Modelo (opcional)',
+  'ai.model': 'Modelo',
+  'ai.modelDefault': v => `${v.model} (por defecto)`,
+  'ai.modelManual': 'Otro modelo…',
+  'ai.modelAria': 'Nombre del modelo',
   'ai.modelUsed': v =>
     `Modelo usado: ${v.model}. La clave permanece en tu navegador (nunca se envía a nuestros servidores) y va directamente a ${v.provider}.`,
   'ai.getKey': v => `Conseguir una clave — ${v.label}`,

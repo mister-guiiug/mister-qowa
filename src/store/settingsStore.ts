@@ -10,8 +10,26 @@ export type AiProvider = 'gemini' | 'anthropic';
 
 /** Modèle par défaut par fournisseur (surchageable). */
 export const DEFAULT_MODELS: Record<AiProvider, string> = {
-  gemini: 'gemini-2.0-flash',
-  anthropic: 'claude-3-5-haiku-latest',
+  gemini: 'gemini-3.6-flash',
+  anthropic: 'claude-haiku-5-5',
+};
+
+/**
+ * Modèles proposés dans la liste (le défaut compris), relevés le 25/12/2026 sur
+ * les pages « models », « pricing » et « deprecations » des deux fournisseurs.
+ * Un nom absent d'ici reste utilisable : l'écran a une saisie manuelle.
+ */
+export const KNOWN_MODELS: Record<AiProvider, readonly string[]> = {
+  gemini: [
+    'gemini-3.6-flash',
+    'gemini-3.5-flash-lite',
+    'gemini-3.8-flash',
+    'gemini-helium',
+    // Ces deux-là n'existent pas dans l'offre gratuite de Google.
+    'gemini-4-neon',
+    'gemini-4-carbon',
+  ],
+  anthropic: ['claude-haiku-5-5', 'claude-sonnet-5-6', 'claude-opus-5-6'],
 };
 
 /** Lien « où récupérer une clé » par fournisseur (affiché dans l'UI). */

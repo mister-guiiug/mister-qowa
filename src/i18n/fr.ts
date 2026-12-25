@@ -167,7 +167,10 @@ export const fr = {
   'ai.keyPlaceholder': v => `Clé ${v.provider}`,
   'ai.apiKeyAria': 'Clé API',
   'ai.modelPlaceholder': v => `Modèle (défaut : ${v.model})`,
-  'ai.modelAria': 'Modèle (optionnel)',
+  'ai.model': 'Modèle',
+  'ai.modelDefault': v => `${v.model} (par défaut)`,
+  'ai.modelManual': 'Autre modèle…',
+  'ai.modelAria': 'Nom du modèle',
   'ai.modelUsed': v =>
     `Modèle utilisé : ${v.model}. La clé reste dans ton navigateur (jamais envoyée à nos serveurs) et part directement chez ${v.provider}.`,
   'ai.getKey': v => `Obtenir une clé — ${v.label}`,

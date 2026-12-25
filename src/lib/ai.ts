@@ -11,7 +11,7 @@
  */
 import { z } from 'zod';
 import type { AiProvider } from '../store/settingsStore';
-import { effectiveModel } from '../store/settingsStore';
+import { effectiveModel, KNOWN_MODELS } from '../store/settingsStore';
 import { DEMO_QUIZZES } from '@shared/seed';
 import {
   blankOption,
@@ -36,7 +36,8 @@ export interface GenParams {
   sourceText?: string;
 }
 
-const TIMEOUT_MS = 30_000;
+/** Les modèles actuels réfléchissent avant de répondre : 30 s ne suffisaient plus. */
+const TIMEOUT_MS = 60_000;
 
 const DIFFICULTY_GUIDE: Record<Difficulty, string> = {
   facile: 'Questions accessibles au grand public, sans piège.',
@@ -232,13 +233,22 @@ class ProviderHttpError extends AppError {
   }
 }
 
+/**
+ * Réflexion réduite : un quiz n'en demande pas plus, et elle se paie en attente
+ * et en jetons. Réservé aux modèles de la liste — un modèle saisi à la main peut
+ * être plus ancien et refuser ce réglage.
+ */
+function acceptsEffort(provider: AiProvider, model: string): boolean {
+  return KNOWN_MODELS[provider].includes(model);
+}
+
 async function callGemini(
   prompt: string,
   cfg: ProviderCfg,
   signal: AbortSignal
 ): Promise<string> {
   const model = effectiveModel('gemini', cfg.models);
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(cfg.apiKey)}`;
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(cfg.apiKey)}`;
   const res = await fetch(url, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -246,9 +256,12 @@ async function callGemini(
     body: JSON.stringify({
       contents: [{ parts: [{ text: prompt }] }],
       generationConfig: {
-        temperature: 0.7,
+        // Pas de `temperature` : ignorée depuis Gemini 3.6, refusée à terme.
         responseMimeType: 'application/json',
         responseSchema: RESPONSE_SCHEMA,
+        ...(acceptsEffort('gemini', model)
+          ? { thinkingConfig: { thinkingLevel: 'LOW' } }
+          : {}),
       },
     }),
   });
@@ -256,7 +269,9 @@ async function callGemini(
   const data = (await res.json()) as {
     candidates?: { content?: { parts?: { text?: string }[] } }[];
   };
-  const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+  const text = data.candidates?.[0]?.content?.parts
+    ?.map(p => p.text ?? '')
+    .join('');
   if (!text) throw new AppError('err.aiNoContent', { provider: 'Gemini' });
   return text;
 }
@@ -278,7 +293,11 @@ async function callAnthropic(
     },
     body: JSON.stringify({
       model,
-      max_tokens: 4096,
+      // La réflexion du modèle compte dans ce plafond.
+      max_tokens: 16_000,
+      ...(acceptsEffort('anthropic', model)
+        ? { output_config: { effort: 'low' } }
+        : {}),
       tools: [
         {
           name: 'emit_quiz',
@@ -286,14 +305,32 @@ async function callAnthropic(
           input_schema: RESPONSE_SCHEMA,
         },
       ],
-      tool_choice: { type: 'tool', name: 'emit_quiz' },
-      messages: [{ role: 'user', content: prompt }],
+      // Sonnet et Opus (5.5 et suivants) refusent un outil imposé (400) : on le
+      // demande dans l'invite. S'il est ignoré, le repli texte ci-dessous joue.
+      tool_choice: { type: 'auto' },
+      messages: [
+        {
+          role: 'user',
+          content: `${prompt}\n\nTransmets cet objet JSON en appelant l'outil emit_quiz.`,
+        },
+      ],
     }),
   });
   if (!res.ok) throw await providerError(res, 'Anthropic');
   const data = (await res.json()) as {
+    stop_reason?: string;
     content?: { type?: string; text?: string; input?: unknown }[];
   };
+  // Réponse coupée ou hors schéma : l'appel d'outil peut être incomplet.
+  if (
+    data.stop_reason === 'max_tokens' ||
+    data.stop_reason === 'schema_enforcement_failed'
+  ) {
+    throw new AppError('err.aiBadFormat');
+  }
+  if (data.stop_reason === 'refusal') {
+    throw new AppError('err.aiNoContent', { provider: 'Anthropic' });
+  }
   const toolUse = data.content?.find(c => c.type === 'tool_use');
   if (toolUse?.input) return JSON.stringify(toolUse.input);
   // Repli : concatène le texte (si le modèle a ignoré l'outil).
