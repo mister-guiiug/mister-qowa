@@ -20,5 +20,12 @@
       "@shared/*": ["./shared/*"]
     }
   },
-  "include": ["rules-tests", "shared", "vitest.rules.config.ts"]
+  // La partie complète (`e2e-partie/`) aussi : même besoin, mêmes émulateurs.
+  "include": [
+    "rules-tests",
+    "shared",
+    "vitest.rules.config.ts",
+    "e2e-partie",
+    "playwright.partie.config.ts"
+  ]
 }

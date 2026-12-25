@@ -49,6 +49,8 @@ npm run dev                                 # http://localhost:5173
 | `npm run dev` / `build` / `preview`                 | Vite                                              |
 | `npm test`                                          | Vitest (moteur de score, contrats, normalisation) |
 | `npm run type-check` / `lint` / `format`            | qualité                                           |
+| `npm run test:rules`                                | Security Rules sur émulateur (Java 21+)           |
+| `npm run test:partie`                               | une vraie partie hôte + joueurs, sur émulateur    |
 | `npm run emulators`                                 | suite d'émulateurs Firebase                       |
 | `firebase deploy --only database,firestore,storage` | déployer les Security Rules                       |
 
