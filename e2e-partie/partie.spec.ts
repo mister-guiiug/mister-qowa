@@ -518,7 +518,9 @@ test.describe('en élimination', () => {
 
     // Survivre passe avant les points ; le crâne explique l'ordre affiché.
     for (const page of [hote, bob, ecran])
-      await expect(page.getByRole('listitem')).toHaveText([
+      await expect(
+        page.getByRole('listitem').filter({ hasText: /Alice|Bob|Chloé/ })
+      ).toHaveText([
         /^1.*Alice\d+$/,
         /^2.*Chloé.*💀.*9000$/,
         /^3.*Bob.*💀.*0$/,
