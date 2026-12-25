@@ -46,6 +46,27 @@ describe('scoreRound', () => {
     expect(r.scores.u1!.streak).toBe(0);
   });
 
+  it('le temps de pause ne compte pas dans le temps de réponse', () => {
+    const at = 1_000_000;
+    const r = scoreRound(
+      mcq,
+      {
+        // Pauses : 10 s à t+4 s, puis 5 s à t+16 s.
+        avant: { choice: 'a', serverTs: at + 2_000 },
+        entre: { choice: 'a', serverTs: at + 15_000 },
+        apres: { choice: 'a', serverTs: at + 25_000 },
+      },
+      {},
+      at,
+      0,
+      { [at + 4_000]: 10_000, [at + 16_000]: 5_000 }
+    );
+    expect(r.reveals.avant!.responseTimeMs).toBe(2_000);
+    expect(r.reveals.entre!.responseTimeMs).toBe(5_000);
+    expect(r.reveals.apres!.responseTimeMs).toBe(10_000);
+    expect(r.scores.apres!.total).toBe(750);
+  });
+
   it('répondre vite rapporte plus que répondre tard', () => {
     const fast = scoreRound(mcq, { u: { choice: 'a', serverTs: 0 } }, {}, 0, 0);
     const slow = scoreRound(

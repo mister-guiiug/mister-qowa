@@ -414,7 +414,9 @@ export function Host() {
                 disabled={busy}
                 {...guard.disabledProps}
                 onClick={guard.wrap(() =>
-                  act(() => pauseQuestion(sessionId, !paused))
+                  act(() =>
+                    pauseQuestion(sessionId, !paused, serverNow(offset))
+                  )
                 )}
               >
                 {paused ? (

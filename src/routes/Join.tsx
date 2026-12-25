@@ -40,13 +40,13 @@ export function Join() {
     setBusy(true);
     setError(null);
     try {
-      const { sessionId } = await joinSession(
+      const { sessionId, player } = await joinSession(
         pin,
         pseudo.trim(),
         teamId,
         avatar
       );
-      setPlayer({ sessionId, pin, pseudo: pseudo.trim() });
+      setPlayer({ sessionId, pin, player });
       setIdentity(pseudo.trim(), avatar); // mémorise pour la prochaine fois
       /*
        * REJOINDRE UNE PARTIE, UNE FOIS QUE C'EST FAIT. Après `joinSession`,
