@@ -422,13 +422,15 @@ export async function joinSession(
  *  - au salon, retire le joueur : l'hôte ne démarre pas avec des absents ;
  *  - en jeu, le garde et date son départ (`lastSeen`) : son nom, son équipe et
  *    son avatar servent encore au classement.
- * À chaque reconnexion, le joueur se réinscrit à l'identique. Rend la fonction
- * d'arrêt.
+ * À chaque reconnexion, le joueur se réinscrit à l'identique, et `onRegistered`
+ * le signale : les lectures réservées aux participants, refusées tant qu'il
+ * n'était plus inscrit, sont à rouvrir. Rend la fonction d'arrêt.
  */
 export function keepPlayerPresent(
   sessionId: string,
   uid: string,
-  player: Player
+  player: Player,
+  onRegistered?: () => void
 ): () => void {
   const db = getDb();
   const playerRef = ref(db, playerPath(sessionId, uid));
@@ -449,6 +451,7 @@ export function keepPlayerPresent(
       if (!registered) {
         await set(playerRef, player);
         registered = true;
+        onRegistered?.();
         if (mine !== run) return;
       }
       // APRÈS l'inscription : les Rules sont jugées dès l'armement, et dater le

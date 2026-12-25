@@ -31,7 +31,19 @@ import type {
 } from '@shared/contracts';
 import { reportError } from '../lib/report';
 
-function useRtdbValue<T>(path: string | null): T | undefined {
+/** Laisse le temps à la réinscription avant de croire à un vrai refus. */
+const DENIED_GRACE_MS = 5000;
+
+/**
+ * `inscription` : numéro de l'inscription du joueur (`keepPlayerPresent`), pour
+ * les nœuds que les Rules réservent aux participants. À la reconnexion, le SDK
+ * relance ses écoutes AVANT que le joueur soit réinscrit ; refusées, elles sont
+ * abandonnées pour de bon. Chaque nouvelle inscription les rouvre donc.
+ */
+function useRtdbValue<T>(
+  path: string | null,
+  inscription?: number
+): T | undefined {
   const [value, setValue] = useState<T | undefined>(undefined);
   // Changement de chemin (ou passage à null) : on repart d'une valeur vide
   // pendant le rendu, plutôt que par un setState synchrone dans l'effet. Effet
@@ -44,6 +56,7 @@ function useRtdbValue<T>(path: string | null): T | undefined {
   }
   useEffect(() => {
     if (!path) return;
+    let grace: ReturnType<typeof setTimeout> | undefined;
     const off = onValue(
       ref(getDb(), path),
       snap => {
@@ -51,11 +64,16 @@ function useRtdbValue<T>(path: string | null): T | undefined {
       },
       err => {
         // Permission/réseau : on route vers le reporter (console + breadcrumbs).
-        reportError(err, { type: 'rtdb', path });
+        const report = () => reportError(err, { type: 'rtdb', path });
+        if (inscription === undefined) report();
+        else grace = setTimeout(report, DENIED_GRACE_MS);
       }
     );
-    return () => off();
-  }, [path]);
+    return () => {
+      clearTimeout(grace);
+      off();
+    };
+  }, [path, inscription]);
   return value;
 }
 
@@ -83,7 +101,8 @@ export interface PlayerView {
 
 export function usePlayerView(
   sessionId: string | null,
-  uid: string | null
+  uid: string | null,
+  inscription: number
 ): PlayerView {
   const state = useRtdbValue<GameState>(
     sessionId ? statePath(sessionId) : null
@@ -92,10 +111,12 @@ export function usePlayerView(
     sessionId ? currentPath(sessionId) : null
   );
   const score = useRtdbValue<Score>(
-    sessionId && uid ? scorePath(sessionId, uid) : null
+    sessionId && uid ? scorePath(sessionId, uid) : null,
+    inscription
   );
   const leaderboardRaw = useRtdbValue<unknown>(
-    sessionId ? leaderboardPath(sessionId) : null
+    sessionId ? leaderboardPath(sessionId) : null,
+    inscription
   );
   const reveal = useRtdbValue<PlayerReveal>(
     sessionId && uid && current
@@ -243,22 +264,28 @@ export function useAnswerStats(
 }
 
 /** Classement par équipe (mode équipe ; vide en mode individuel). */
-export function useTeamLeaderboard(sessionId: string | null): TeamStanding[] {
+export function useTeamLeaderboard(
+  sessionId: string | null,
+  inscription?: number
+): TeamStanding[] {
   const raw = useRtdbValue<unknown>(
-    sessionId ? teamLeaderboardPath(sessionId) : null
+    sessionId ? teamLeaderboardPath(sessionId) : null,
+    inscription
   );
   return asArray<TeamStanding>(raw);
 }
 
 /** Flux de réactions emoji éphémères (live). */
 export function useReactions(
-  sessionId: string | null
+  sessionId: string | null,
+  inscription?: number
 ): { id: number; emoji: string }[] {
   const [items, setItems] = useState<{ id: number; emoji: string }[]>([]);
-  // Remise à zéro pendant le rendu au changement de session (cf. useRtdbValue).
-  const [lastSessionId, setLastSessionId] = useState(sessionId);
-  if (sessionId !== lastSessionId) {
-    setLastSessionId(sessionId);
+  // Remise à zéro pendant le rendu quand l'écoute repart (cf. useRtdbValue).
+  const listenKey = `${sessionId ?? ''}#${inscription ?? ''}`;
+  const [lastListenKey, setLastListenKey] = useState(listenKey);
+  if (listenKey !== lastListenKey) {
+    setLastListenKey(listenKey);
     setItems([]);
   }
   useEffect(() => {
@@ -285,6 +312,6 @@ export function useReactions(
       offChange();
       timers.forEach(clearTimeout);
     };
-  }, [sessionId]);
+  }, [sessionId, inscription]);
   return items;
 }
