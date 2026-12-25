@@ -22,7 +22,13 @@ export default defineConfig({
   test: {
     ...baseTestOptions,
     include: ['src/**/*.{test,spec}.{ts,tsx}', 'shared/**/*.{test,spec}.ts'],
-    exclude: ['**/node_modules/**', '**/functions/**', '**/dist/**'],
+    exclude: [
+      '**/node_modules/**',
+      '**/functions/**',
+      '**/dist/**',
+      // Exigent l'émulateur Firebase : `npm run test:rules`.
+      '**/*.rules.test.ts',
+    ],
     coverage: {
       ...coveragePreset,
       provider: 'v8' as const, // le preset JS type `provider` en string large

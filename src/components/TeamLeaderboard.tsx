@@ -10,20 +10,20 @@ export function TeamLeaderboard({ standings }: { standings: TeamStanding[] }) {
           layout
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          className="flex items-center justify-between rounded-2xl px-4 py-3"
+          className="flex items-center justify-between gap-3 rounded-2xl px-4 py-3"
           style={{ background: `${t.color}33` }}
         >
-          <span className="flex items-center gap-3">
-            <span className="w-5 text-right font-display text-white/70">
+          <span className="flex min-w-0 items-center gap-3">
+            <span className="w-5 shrink-0 text-right font-display text-white/70">
               {i + 1}
             </span>
             <span
-              className="size-3 rounded-full"
+              className="size-3 shrink-0 rounded-full"
               style={{ background: t.color }}
             />
-            <span className="font-semibold">{t.name}</span>
+            <span className="truncate font-semibold">{t.name}</span>
           </span>
-          <span className="font-display tabular-nums">{t.total}</span>
+          <span className="shrink-0 font-display tabular-nums">{t.total}</span>
         </m.li>
       ))}
     </ol>

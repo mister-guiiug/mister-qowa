@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { GESTES, trackEvent } from '@mister-guiiug/dev-pwa-config/analytics';
 import { useNavigate } from 'react-router-dom';
 import {
-  ArrowLeft,
   Sparkles,
   KeyRound,
   ExternalLink,
@@ -10,11 +9,12 @@ import {
   Pencil,
   Check,
 } from 'lucide-react';
-import { Screen, Button, Card, Spinner } from '../lib/ui';
+import { Screen, BackButton, Button, Card, Spinner } from '../lib/ui';
 import {
   useAiSettings,
   effectiveModel,
   DEFAULT_MODELS,
+  KNOWN_MODELS,
   KEY_HELP,
   type AiProvider,
 } from '../store/settingsStore';
@@ -31,7 +31,7 @@ import { useNetworkGuard } from '../hooks/useNetworkGuard';
 import { useErr, useT, type Key } from '../i18n';
 
 const field =
-  'rounded-2xl bg-white/10 px-4 py-3 outline-none ring-1 ring-white/15 focus:ring-brand';
+  'min-w-0 rounded-2xl bg-white/10 px-4 py-3 text-base outline-none ring-1 ring-white/15 focus:ring-brand';
 
 const PROVIDERS: { id: AiProvider; label: string }[] = [
   { id: 'gemini', label: 'Google Gemini' },
@@ -43,6 +43,8 @@ const DIFF_KEY: Record<Difficulty, Key> = {
   moyen: 'ai.diffMoyen',
   difficile: 'ai.diffDifficile',
 };
+/** Valeur de liste « autre modèle » : jamais enregistrée ni envoyée. */
+const MANUAL = '__manual__';
 const LANGUAGES = ['français', 'anglais', 'espagnol', 'allemand', 'italien'];
 
 function correctLabel(q: DraftQuestion): string {
@@ -62,6 +64,24 @@ export function AiGenerate() {
   const setProvider = useAiSettings(s => s.setProvider);
   const setKey = useAiSettings(s => s.setKey);
   const setModel = useAiSettings(s => s.setModel);
+
+  // Saisie manuelle ouverte à la demande. Au chargement, un nom enregistré absent
+  // de la liste l'ouvre de lui-même : il ne doit ni disparaître ni être remplacé.
+  const [manual, setManual] = useState<Partial<Record<AiProvider, boolean>>>(
+    {}
+  );
+  const savedModel = models[provider]?.trim() ?? '';
+  const manualModel =
+    manual[provider] ??
+    (savedModel !== '' && !KNOWN_MODELS[provider].includes(savedModel));
+
+  function pickModel(value: string) {
+    setManual(m => ({ ...m, [provider]: value === MANUAL }));
+    // En manuel on garde le nom courant, prêt à être retouché ; le défaut
+    // s'enregistre vide, pour suivre le défaut de l'app s'il change.
+    if (value !== MANUAL)
+      setModel(provider, value === DEFAULT_MODELS[provider] ? '' : value);
+  }
 
   const [topic, setTopic] = useState('');
   const [sourceText, setSourceText] = useState('');
@@ -151,13 +171,9 @@ export function AiGenerate() {
   if (preview) {
     return (
       <Screen>
-        <button
-          type="button"
-          onClick={() => setPreview(null)}
-          className="mb-4 inline-flex items-center gap-1 self-start text-sm text-white/60 hover:text-white"
-        >
-          <ArrowLeft className="size-4" /> {t('ai.editParams')}
-        </button>
+        <BackButton onClick={() => setPreview(null)}>
+          {t('ai.editParams')}
+        </BackButton>
         <h1 className="font-display text-3xl">{preview.title}</h1>
         <p className="mt-1 text-sm text-white/60">
           {t('ai.previewSub', { n: preview.questions.length })}
@@ -182,7 +198,8 @@ export function AiGenerate() {
                   onClick={guard.wrap(() => void regenerate(i))}
                   disabled={regenIndex !== null}
                   aria-label={t('ai.regenAria', { n: i + 1 })}
-                  className="shrink-0 px-3 py-2"
+                  compact
+                  className="shrink-0"
                 >
                   <RefreshCw
                     className={`size-4 ${regenIndex === i ? 'animate-spin' : ''}`}
@@ -208,13 +225,7 @@ export function AiGenerate() {
   /* ---------- écran de paramètres ---------- */
   return (
     <Screen>
-      <button
-        type="button"
-        onClick={() => nav('/create')}
-        className="mb-4 inline-flex items-center gap-1 self-start text-sm text-white/60 hover:text-white"
-      >
-        <ArrowLeft className="size-4" /> {t('common.back')}
-      </button>
+      <BackButton onClick={() => nav('/create')}>{t('common.back')}</BackButton>
 
       <h1 className="flex items-center gap-2 font-display text-3xl">
         <Sparkles className="size-7 text-brand" /> {t('ai.title')}
@@ -340,7 +351,7 @@ export function AiGenerate() {
               type="button"
               onClick={() => setProvider(p.id)}
               aria-pressed={provider === p.id}
-              className={`rounded-xl px-3 py-1.5 text-sm ring-1 transition ${
+              className={`min-h-11 rounded-xl px-3 text-sm ring-1 transition ${
                 provider === p.id
                   ? 'bg-brand text-white ring-brand'
                   : 'bg-white/5 text-white/70 ring-white/15 hover:bg-white/10'
@@ -362,17 +373,46 @@ export function AiGenerate() {
           autoComplete="off"
           className={field}
         />
-        <input
-          value={models[provider] ?? ''}
-          onChange={e => setModel(provider, e.target.value)}
-          placeholder={t('ai.modelPlaceholder', {
-            model: DEFAULT_MODELS[provider],
-          })}
-          aria-label={t('ai.modelAria')}
-          className={`${field} text-sm`}
-        />
+        <label className="flex flex-col gap-1">
+          <span className="text-sm text-white/60">{t('ai.model')}</span>
+          <select
+            value={manualModel ? MANUAL : effectiveModel(provider, models)}
+            onChange={e => pickModel(e.target.value)}
+            className={field}
+          >
+            {KNOWN_MODELS[provider].map(m => (
+              <option key={m} value={m} className="bg-[#1a1230]">
+                {m === DEFAULT_MODELS[provider]
+                  ? t('ai.modelDefault', { model: m })
+                  : m}
+              </option>
+            ))}
+            <option value={MANUAL} className="bg-[#1a1230]">
+              {t('ai.modelManual')}
+            </option>
+          </select>
+        </label>
+        {manualModel ? (
+          <input
+            value={models[provider] ?? ''}
+            onChange={e => {
+              // Fige le mode : taper un nom connu ne doit pas fermer le champ.
+              setManual(m => ({ ...m, [provider]: true }));
+              setModel(provider, e.target.value);
+            }}
+            placeholder={t('ai.modelPlaceholder', {
+              model: DEFAULT_MODELS[provider],
+            })}
+            aria-label={t('ai.modelAria')}
+            autoCapitalize="none"
+            autoCorrect="off"
+            autoComplete="off"
+            spellCheck={false}
+            className={field}
+          />
+        ) : null}
 
-        <p className="text-xs text-white/40">
+        <p className="text-xs text-white/60">
           {t('ai.modelUsed', {
             model: effectiveModel(provider, models),
             provider: provider === 'gemini' ? 'Google' : 'Anthropic',
@@ -382,7 +422,7 @@ export function AiGenerate() {
           href={KEY_HELP[provider].url}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-1 text-xs text-brand hover:underline"
+          className="inline-flex min-h-11 items-center gap-1 text-sm text-brand-soft hover:underline"
         >
           {t('ai.getKey', { label: KEY_HELP[provider].label })}
           <ExternalLink className="size-3" />

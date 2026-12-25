@@ -89,12 +89,27 @@ body {
      qu'il est lisible à l'écran. Les écrans de l'app ne le voyaient pas :
      chacun peint son propre fond opaque. */
   background-color: #0f0a1e;
+  /* Un mot plus long que l'écran se coupe au lieu d'élargir la page. */
+  overflow-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Le dégradé sur un calque fixe plutôt qu'en `background-attachment: fixed`,
+   que Safari iOS ignore : il s'y répétait à chaque hauteur d'écran. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
   background-image:
     radial-gradient(1200px 600px at 50% -10%, #3b1d72 0%, transparent 60%),
     linear-gradient(160deg, #160b2e 0%, #0f0a1e 100%);
-  background-attachment: fixed;
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
+}
+
+/* Deux touches rapprochées répondent et réagissent, elles ne zooment pas. */
+button {
+  touch-action: manipulation;
 }
 
 h1,

@@ -302,7 +302,7 @@ export function Host() {
       ) : null}
 
       {state === 'LOBBY' ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-8">
+        <div className="flex flex-1 flex-col items-center justify-center gap-5 sm:gap-8">
           {pin ? <PinBadge pin={pin} /> : null}
           {pin ? (
             <div className="rounded-2xl bg-white p-3">
@@ -312,22 +312,22 @@ export function Host() {
           <p className="text-white/70">
             {t('host.playersConnected', { n: playerCount })}
           </p>
-          <div className="flex max-h-40 flex-wrap justify-center gap-2 overflow-auto">
+          <div className="flex max-h-40 max-w-full flex-wrap justify-center gap-2 overflow-auto">
             {Object.entries(players).map(([puid, p]) => (
               <span
                 key={puid}
-                className="inline-flex items-center gap-1.5 rounded-full bg-white/10 py-1 pl-3 pr-1 text-sm"
+                className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-white/10 pl-3 text-sm"
               >
                 {p.avatar ? <span aria-hidden>{p.avatar}</span> : null}
-                {p.pseudo}
+                <span className="truncate">{p.pseudo}</span>
                 <button
                   type="button"
                   {...guard.disabledProps}
                   onClick={guard.wrap(() => void kickPlayer(sessionId, puid))}
                   aria-label={t('host.kickAria', { pseudo: p.pseudo })}
-                  className="rounded-full p-0.5 text-white/40 hover:bg-rose-500/30 hover:text-rose-200 aria-disabled:opacity-50"
+                  className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-white/60 hover:bg-rose-500/30 hover:text-rose-200 aria-disabled:opacity-50"
                 >
-                  <X className="size-3.5" />
+                  <X className="size-4" />
                 </button>
               </span>
             ))}
@@ -353,7 +353,7 @@ export function Host() {
       ) : null}
 
       {state === 'QUESTION_ACTIVE' && current ? (
-        <div className="flex flex-1 flex-col gap-6">
+        <div className="flex flex-1 flex-col gap-4 sm:gap-6">
           <div className="flex items-center justify-between text-white/60">
             <span>
               {t('common.questionN', {
@@ -376,7 +376,9 @@ export function Host() {
               offset={offset}
             />
           ) : null}
-          <h2 className="font-display text-2xl">{current.prompt}</h2>
+          <h2 className="font-display text-xl text-pretty sm:text-2xl">
+            {current.prompt}
+          </h2>
           {current.mediaUrl ? (
             <div className="h-48 w-full overflow-hidden rounded-2xl bg-white/5">
               <img
@@ -392,7 +394,7 @@ export function Host() {
               {current.options.map(o => (
                 <li
                   key={o.id}
-                  className="rounded-xl bg-white/5 p-3 font-medium"
+                  className="min-w-0 hyphens-auto break-words rounded-xl bg-white/5 p-3 font-medium"
                 >
                   {o.label}
                 </li>
@@ -407,6 +409,7 @@ export function Host() {
             <div className="flex gap-2">
               <Button
                 full
+                compact
                 variant="ghost"
                 disabled={busy}
                 {...guard.disabledProps}
@@ -426,6 +429,7 @@ export function Host() {
               </Button>
               <Button
                 full
+                compact
                 variant="ghost"
                 disabled={busy || !quiz}
                 {...guard.disabledProps}
@@ -441,6 +445,7 @@ export function Host() {
             <div className="flex gap-2">
               <Button
                 full
+                compact
                 variant="ghost"
                 disabled={busy || !quiz}
                 {...guard.disabledProps}
@@ -454,6 +459,7 @@ export function Host() {
               </Button>
               <Button
                 full
+                compact
                 variant="danger"
                 disabled={busy || !quiz}
                 {...guard.disabledProps}

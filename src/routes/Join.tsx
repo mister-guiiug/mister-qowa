@@ -1,8 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { GESTES, trackEvent } from '@mister-guiiug/dev-pwa-config/analytics';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
-import { Screen, Button } from '../lib/ui';
+import { Screen, BackButton, Button } from '../lib/ui';
 import { lookupSession, joinSession } from '../firebase/api';
 import { useGameStore } from '../store/gameStore';
 import { useProfile } from '../store/profileStore';
@@ -89,14 +88,9 @@ export function Join() {
 
   return (
     <Screen>
-      <button
-        type="button"
-        onClick={() => (teams ? setTeams(null) : nav('/'))}
-        className="mb-4 inline-flex items-center gap-1 self-start text-sm text-white/60 hover:text-white"
-      >
-        <ArrowLeft className="size-4" />{' '}
+      <BackButton onClick={() => (teams ? setTeams(null) : nav('/'))}>
         {teams ? t('common.back') : t('common.home')}
-      </button>
+      </BackButton>
       <h1 className="font-display text-3xl">{t('join.title')}</h1>
 
       {teams ? (
@@ -135,7 +129,7 @@ export function Join() {
             <span className="text-sm text-white/60">{t('join.pinLabel')}</span>
             {/* Un seul input réel (transparent, au-dessus) pilote 8 cases visuelles :
                 préserve collage, autofill et lecteurs d'écran. */}
-            <div className="relative">
+            <div className="relative rounded-xl outline-offset-4 outline-brand-soft focus-within:outline-3">
               <input
                 inputMode="numeric"
                 autoComplete="off"
@@ -182,7 +176,7 @@ export function Join() {
             <span className="text-sm text-white/60">
               {t('join.avatarLabel')}
             </span>
-            <div className="flex flex-wrap gap-2">
+            <div className="grid max-w-sm grid-cols-6 gap-2">
               {AVATARS.map(a => (
                 <button
                   key={a}
@@ -190,7 +184,7 @@ export function Join() {
                   onClick={() => setAvatar(a)}
                   aria-pressed={avatar === a}
                   aria-label={t('join.avatarAria', { a })}
-                  className={`flex size-10 items-center justify-center rounded-xl text-xl ring-1 transition ${
+                  className={`flex aspect-square items-center justify-center rounded-xl text-2xl ring-1 transition ${
                     avatar === a
                       ? 'bg-brand/30 ring-brand'
                       : 'bg-white/5 ring-white/15 hover:bg-white/10'

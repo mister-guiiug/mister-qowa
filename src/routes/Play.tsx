@@ -208,7 +208,7 @@ export function Play() {
       ) : null}
 
       {state === 'QUESTION_ACTIVE' && current ? (
-        <div className="flex flex-1 flex-col gap-6">
+        <div className="flex flex-1 flex-col gap-4 sm:gap-6">
           <div className="flex items-center justify-between text-white/60">
             <span className="flex items-center gap-2">
               {t('common.questionN', {
@@ -236,7 +236,7 @@ export function Play() {
               offset={offset}
             />
           ) : null}
-          <h2 className="font-display text-xl">{current.prompt}</h2>
+          <h2 className="font-display text-xl text-pretty">{current.prompt}</h2>
           {current.mediaUrl ? (
             <div className="h-48 w-full overflow-hidden rounded-2xl bg-white/5">
               <img
@@ -311,11 +311,11 @@ export function Play() {
       ) : null}
 
       {state === 'LEADERBOARD' ? (
-        <div className="flex flex-1 flex-col gap-6">
+        <div className="flex flex-1 flex-col gap-4 sm:gap-6">
           {current && !current.scored ? (
             <div
               role="status"
-              className="rounded-3xl bg-white/10 p-6 text-center"
+              className="rounded-3xl bg-white/10 p-4 text-center sm:p-6"
             >
               <p className="font-display text-2xl">{t('play.voteThanks')}</p>
             </div>
@@ -323,7 +323,7 @@ export function Play() {
             <div
               role="status"
               aria-live="polite"
-              className={`rounded-3xl p-6 text-center ${
+              className={`rounded-3xl p-4 text-center sm:p-6 ${
                 reveal.correct ? 'bg-answer-green/30' : 'bg-answer-red/30'
               }`}
             >
@@ -345,7 +345,7 @@ export function Play() {
           ) : picked === null ? (
             <div
               role="status"
-              className="rounded-3xl bg-answer-red/20 p-6 text-center"
+              className="rounded-3xl bg-answer-red/20 p-4 text-center sm:p-6"
             >
               <p className="font-display text-2xl">{t('play.noAnswer')}</p>
               <p className="text-white/70">{t('play.zeroPt')}</p>

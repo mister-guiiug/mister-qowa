@@ -52,3 +52,40 @@ test("mode démo IA : aperçu puis ouverture dans l'éditeur @critical", async (
   ).toBeVisible();
   await expect(page.getByPlaceholder('Titre du quiz')).toHaveValue(/Démo — /);
 });
+
+// Le modèle : une liste, et une saisie manuelle pour tout ce qu'elle ignore.
+test('choix du modèle IA : liste, saisie manuelle, mémoire @critical', async ({
+  page,
+}) => {
+  await page.goto('/#/create/ai');
+  const liste = page.getByRole('combobox', { name: 'Modèle' });
+  const saisie = page.getByRole('textbox', { name: 'Nom du modèle' });
+  await expect(liste.locator('option:checked')).toHaveText(/\(par défaut\)$/);
+  await expect(saisie).toHaveCount(0);
+
+  await liste.selectOption('gemini-3.8-flash');
+  await expect(
+    page.getByText(/Modèle utilisé : gemini-3\.8-flash/)
+  ).toBeVisible();
+
+  // La saisie part du modèle courant ; un nom connu ne referme pas le champ.
+  await liste.selectOption({ label: 'Autre modèle…' });
+  await expect(saisie).toHaveValue('gemini-3.8-flash');
+  await saisie.fill('mon-modele');
+  await expect(page.getByText(/Modèle utilisé : mon-modele/)).toBeVisible();
+
+  // Un nom hors liste survit au rechargement, et à l'autre fournisseur.
+  await page.reload();
+  await expect(saisie).toHaveValue('mon-modele');
+  await page.getByRole('button', { name: 'Anthropic Claude' }).click();
+  await expect(saisie).toHaveCount(0);
+  await expect(liste).toHaveValue('claude-haiku-5-5');
+  await page.getByRole('button', { name: 'Google Gemini' }).click();
+  await expect(saisie).toHaveValue('mon-modele');
+
+  // Revenir au défaut l'efface.
+  await liste.selectOption({ index: 0 });
+  await page.reload();
+  await expect(saisie).toHaveCount(0);
+  await expect(liste.locator('option:checked')).toHaveText(/\(par défaut\)$/);
+});

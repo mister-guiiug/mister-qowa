@@ -376,11 +376,6 @@ export async function joinSession(
   if (state !== 'LOBBY') throw new AppError('err.gameStarted');
   const bannedSnap = await get(ref(db, `${metaPath(sid)}/banned/${user.uid}`));
   if (bannedSnap.exists()) throw new AppError('err.youAreBanned');
-  const playersSnap = await get(ref(db, playersPath(sid)));
-  const count = playersSnap.exists()
-    ? Object.keys(playersSnap.val() as object).length
-    : 0;
-  if (count >= MAX_PLAYERS) throw new AppError('err.gameFull');
   const playerRef = ref(db, playerPath(sid, user.uid));
   await set(playerRef, {
     pseudo,
@@ -390,6 +385,14 @@ export async function joinSession(
   });
   // Présence : retire le joueur du lobby s'il se déconnecte.
   void onDisconnect(playerRef).remove();
+  // La jauge se lit APRÈS l'inscription : les Rules réservent `players` aux
+  // participants, la lire avant échoue en « Permission denied » pour tout
+  // nouveau joueur. Le compte inclut donc le joueur ; en trop, il se retire.
+  const count = (await get(ref(db, playersPath(sid)))).size;
+  if (count > MAX_PLAYERS) {
+    await set(playerRef, null);
+    throw new AppError('err.gameFull');
+  }
   return { sessionId: sid };
 }
 

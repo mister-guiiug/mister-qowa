@@ -19,9 +19,12 @@ export function AnswerDistribution({
         const pct = total ? Math.round((100 * n) / total) : 0;
         const ok = o.id === correctId;
         return (
-          <div key={o.id} className="flex items-center gap-2">
+          <div
+            key={o.id}
+            className="flex flex-wrap items-center gap-x-2 gap-y-1"
+          >
             <span
-              className={`w-28 truncate text-sm ${ok ? 'font-semibold text-answer-green' : 'text-white/70'}`}
+              className={`basis-full text-sm sm:w-28 sm:basis-auto sm:truncate ${ok ? 'font-semibold text-green-400' : 'text-white/70'}`}
             >
               {o.label}
             </span>

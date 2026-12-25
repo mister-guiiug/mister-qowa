@@ -16,14 +16,14 @@ export function Podium({ entries }: { entries: LeaderboardEntry[] }) {
       <div className="flex w-full items-end justify-center gap-2">
         {ORDER.map(rank => {
           const e = top[rank];
-          if (!e) return <div key={rank} className="flex-1" />;
+          if (!e) return <div key={rank} className="min-w-0 flex-1" />;
           return (
             <m.div
               key={e.uid}
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.1 * (3 - rank), type: 'spring' }}
-              className="flex flex-1 flex-col items-center gap-2"
+              className="flex min-w-0 flex-1 flex-col items-center gap-2"
             >
               <span className="text-2xl">{MEDALS[rank]}</span>
               {e.avatar ? (

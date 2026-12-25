@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Check, X, Play, Share2 } from 'lucide-react';
-import { Screen, Button, Card } from '../lib/ui';
+import { Check, X, Play, Share2 } from 'lucide-react';
+import { Screen, BackButton, Button, Card } from '../lib/ui';
 import {
   shareOrCopy,
   currentAppUrl,
@@ -132,14 +132,9 @@ export function Solo() {
   }
 
   const back = (
-    <button
-      type="button"
-      onClick={() => (quiz ? setQuiz(null) : nav('/'))}
-      className="mb-4 inline-flex items-center gap-1 self-start text-sm text-white/60 hover:text-white"
-    >
-      <ArrowLeft className="size-4" />{' '}
+    <BackButton onClick={() => (quiz ? setQuiz(null) : nav('/'))}>
       {quiz ? t('solo.changeQuiz') : t('common.home')}
-    </button>
+    </BackButton>
   );
 
   // --- Sélection du quiz ---
@@ -247,7 +242,7 @@ export function Solo() {
           />
         </div>
       ) : null}
-      <h2 className="mt-4 font-display text-xl">{q.prompt}</h2>
+      <h2 className="mt-4 font-display text-xl text-pretty">{q.prompt}</h2>
       {q.mediaUrl ? (
         <div className="mt-3 h-48 w-full overflow-hidden rounded-2xl bg-white/5">
           <img
