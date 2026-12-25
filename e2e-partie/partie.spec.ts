@@ -56,10 +56,10 @@ const aspect = (reponse: Locator) =>
     ];
   });
 
-const test = base.extend<{ mode: string; partie: Partie }>({
-  /** Case à cocher avant de lancer le quiz ; vide pour une partie ordinaire. */
-  mode: ['', { option: true }],
-  partie: async ({ browser, contextOptions, mode }, jouer) => {
+const test = base.extend<{ modes: string[]; partie: Partie }>({
+  /** Cases à cocher avant de lancer le quiz ; aucune pour une partie ordinaire. */
+  modes: [[], { option: true }],
+  partie: async ({ browser, contextOptions, modes }, jouer) => {
     const contexts: Awaited<ReturnType<Browser['newContext']>>[] = [];
     const ouvrir = async () => {
       const context = await browser.newContext(contextOptions);
@@ -70,7 +70,8 @@ const test = base.extend<{ mode: string; partie: Partie }>({
 
     const hote = await ouvrir();
     await hote.goto('/#/create');
-    if (mode) await hote.getByLabel(mode, { exact: true }).check();
+    for (const mode of modes)
+      await hote.getByLabel(mode, { exact: true }).check();
     await bouton(hote, 'Lancer').click();
     await expect(hote).toHaveURL(/#\/host\//);
     // Lu à l'écran, comme le ferait un joueur.
@@ -427,7 +428,7 @@ test("l'écran projeté montre tout, même les contenus les plus longs", async (
 });
 
 test.describe('en équipes', () => {
-  test.use({ mode: 'Mode équipe' });
+  test.use({ modes: ['Mode équipe'] });
 
   test('les points des joueurs font ceux de leur équipe', async ({
     partie,
@@ -475,7 +476,7 @@ test.describe('en équipes', () => {
 });
 
 test.describe('en élimination', () => {
-  test.use({ mode: 'Mode élimination' });
+  test.use({ modes: ['Mode élimination'] });
 
   test('une erreur sort de la course, jusqu’au dernier en lice', async ({
     partie,
@@ -537,6 +538,51 @@ test.describe('en élimination', () => {
     await bouton(hote, 'Démarrer la partie').click();
     await expect(bouton(bob, 'Canberra')).toBeEnabled();
     await expect(elimine(bob)).toBeHidden();
+  });
+});
+
+test.describe('en élimination par équipes', () => {
+  test.use({ modes: ['Mode équipe', 'Mode élimination'] });
+
+  test('l’équipe qui survit passe devant celle qui a plus de points', async ({
+    partie,
+  }) => {
+    const { hote, rejoindre } = partie;
+    const ecran = await projeter(hote);
+    const alice = await rejoindre('Alice', 'Rouge');
+    const bob = await rejoindre('Bob', 'Rouge');
+    const chloe = await rejoindre('Chloé', 'Bleu');
+    const equipes = (page: Page) =>
+      page.getByRole('listitem').filter({ hasText: /Rouge|Bleu/ });
+
+    // Bob tombe, mais Alice tient encore pour les Rouges.
+    await bouton(hote, 'Démarrer la partie').click();
+    await bouton(alice, 'Canberra').click();
+    await bouton(chloe, 'Canberra').click();
+    await bouton(bob, 'Sydney').click();
+    await expect(equipes(hote)).toHaveCount(2);
+    await expect(equipes(hote).filter({ hasText: '💀' })).toHaveCount(0);
+
+    // Les Rouges mènent largement, puis perdent leur dernière joueuse.
+    const { uid } = (await ficheServeur(hote, 'Alice'))!;
+    await ecrireServeur(hote, `scores/${uid}`, { total: 9000 });
+    await bouton(hote, 'Question suivante').click();
+    await bouton(chloe, 'Vrai').click();
+    await bouton(alice, 'Faux').click();
+    for (const page of [hote, bob, ecran])
+      await expect(equipes(page)).toHaveText([
+        /^1Bleu\d{4}$/,
+        /^2Rouge💀9000$/,
+      ]);
+
+    await bouton(hote, 'Terminer & podium').click();
+    await expect(chloe.getByText('Tu finis 1er ! 🎉')).toBeVisible();
+    for (const page of [hote, bob, ecran])
+      await expect(equipes(page)).toHaveText([
+        /^1Bleu\d{4}$/,
+        /^2Rouge💀9000$/,
+      ]);
+    await toutTient(ecran);
   });
 });
 

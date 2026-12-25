@@ -35,7 +35,7 @@ import {
   reactionsPath,
   teamLeaderboardPath,
 } from '@shared/paths';
-import type { Team } from '@shared/teams';
+import { teamStandings, type Team } from '@shared/teams';
 import { PIN_LENGTH, MAX_PLAYERS, STREAK_BONUS_PCT } from '@shared/gameState';
 import {
   scoreRound,
@@ -77,27 +77,6 @@ async function hostWrite<T>(label: string, fn: () => Promise<T>): Promise<T> {
       throw second instanceof Error ? second : new Error(String(second));
     }
   }
-}
-
-/** Agrège les scores individuels par équipe (mode équipe). */
-function teamStandings(
-  teams: Team[],
-  scores: Record<string, Score>,
-  players: Record<string, { teamId?: string }>
-) {
-  const totals: Record<string, number> = {};
-  for (const [pid, s] of Object.entries(scores)) {
-    const tid = players[pid]?.teamId;
-    if (tid) totals[tid] = (totals[tid] ?? 0) + s.total;
-  }
-  return teams
-    .map(t => ({
-      teamId: t.id,
-      name: t.name,
-      color: t.color,
-      total: totals[t.id] ?? 0,
-    }))
-    .sort((a, b) => b.total - a.total);
 }
 
 /* ---------- host ---------- */
