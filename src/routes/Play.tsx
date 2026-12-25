@@ -209,6 +209,15 @@ export function Play() {
     );
 
   const myRank = leaderboard.findIndex(e => e.uid === uid);
+  const eliminatedCard = eliminated ? (
+    <div
+      role="status"
+      className="rounded-3xl bg-white/10 p-4 text-center sm:p-6"
+    >
+      <p className="font-display text-2xl">{t('play.eliminated')}</p>
+      <p className="text-white/60">{t('play.eliminatedMsg')}</p>
+    </div>
+  ) : null;
   const ord = (r: number) => t('common.ordinal', { n: r + 1 });
 
   return (
@@ -263,15 +272,7 @@ export function Play() {
               />
             </div>
           ) : null}
-          {eliminated ? (
-            <div
-              role="status"
-              className="rounded-3xl bg-white/10 p-6 text-center"
-            >
-              <p className="font-display text-2xl">{t('play.eliminated')}</p>
-              <p className="text-white/60">{t('play.eliminatedMsg')}</p>
-            </div>
-          ) : null}
+          {eliminatedCard}
           {current.options ? (
             <AnswerGrid
               options={current.options}
@@ -328,7 +329,9 @@ export function Play() {
 
       {state === 'LEADERBOARD' ? (
         <div className="flex flex-1 flex-col gap-4 sm:gap-6">
-          {current && !current.scored ? (
+          {/* Sans réponse à corriger, un éliminé n'a ni voté ni « oublié » de
+              répondre : seule sa fiche de spectateur est vraie. */}
+          {eliminated && !reveal ? null : current && !current.scored ? (
             <div
               role="status"
               className="rounded-3xl bg-white/10 p-4 text-center sm:p-6"
@@ -369,6 +372,7 @@ export function Play() {
           ) : (
             <p className="text-center text-white/60">{t('play.results')}</p>
           )}
+          {eliminatedCard}
           {current?.type === 'free_text' && correctChoice ? (
             <p className="text-center text-white/80">
               {t('play.expectedAnswer', { answer: correctChoice })}
