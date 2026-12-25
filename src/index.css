@@ -107,6 +107,14 @@ body::before {
     linear-gradient(160deg, #160b2e 0%, #0f0a1e 100%);
 }
 
+/* Écran projeté : le `rem` suit la taille de l'écran, et avec lui tous les
+   composants partagés. Une télé 4K se lit comme une 720p, d'aussi loin. */
+html:has([data-projection]) {
+  font-size: calc(
+    clamp(8px, min(2.4vh, 1.35vw), 96px) * var(--projection-fit, 1)
+  );
+}
+
 /* Deux touches rapprochées répondent et réagissent, elles ne zooment pas. */
 button {
   touch-action: manipulation;

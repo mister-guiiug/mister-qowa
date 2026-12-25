@@ -221,6 +221,8 @@ LEADERBOARD (top 5)                      PODIUM (ENDED)
 ```
 *Commentaire : le big-screen est un **abonné en lecture seule** de la RTDB (`games/{gameId}/state`). Il ne possède aucune action ; toute transition d'état est décidée par le host (via Cloud Function). Grandes typographies, fortes tailles, contraste élevé — pensé pour être lu à 5–10 m. Le QR/PIN reste affiché en `LOBBY` puis se réduit en coin pour les retardataires.*
 
+*Réalisé (`src/routes/Projection.tsx`, route `/screen/:sessionId`) : l'hôte l'ouvre depuis son propre navigateur, dont la fenêtre partage le compte. Ce sont ses droits de lecture qui servent ; les Security Rules n'ont pas changé. Une télé autonome, avec son propre compte, ne pourrait pas lire les joueurs ni le classement.*
+
 ---
 
 ### 5.5 Animations framer-motion

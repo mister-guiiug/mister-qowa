@@ -7,6 +7,7 @@ import {
   RefreshCw,
   Pause,
   Play,
+  Projector,
   RotateCcw,
 } from 'lucide-react';
 import { Screen, Button, Spinner } from '../lib/ui';
@@ -286,6 +287,24 @@ export function Host() {
       text: t('host.inviteText'),
       url: joinUrl,
     }).then(flash);
+  // Une fenêtre à part, à glisser sur la télé. Nommée : un second clic la
+  // retrouve au lieu d'en ouvrir une autre.
+  const project = () => {
+    const opened = window.open(
+      `${currentAppUrl()}#/screen/${sessionId}`,
+      'mister-qowa-screen',
+      'popup,width=1280,height=720'
+    );
+    opened?.focus();
+    setInfo(opened ? null : t('host.screenBlocked'));
+  };
+  // Pas sur téléphone : la fenêtre y prendrait la place de celle de l'hôte, qui
+  // fait avancer la partie.
+  const projectButton = (
+    <Button full variant="ghost" className="max-sm:hidden" onClick={project}>
+      <Projector className="size-4" /> {t('host.projectScreen')}
+    </Button>
+  );
   const shareResult = () => {
     const top = leaderboard
       .slice(0, 3)
@@ -356,6 +375,7 @@ export function Host() {
                 <Share2 className="size-4" /> {t('host.invite')}
               </Button>
             ) : null}
+            {projectButton}
             <Button
               full
               disabled={busy || playerCount === 0 || !quiz}
@@ -551,6 +571,7 @@ export function Host() {
             >
               {t('host.endPodium')}
             </Button>
+            {projectButton}
           </div>
         </div>
       ) : null}

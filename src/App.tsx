@@ -87,6 +87,9 @@ const TextImport = lazy(() =>
 const Host = lazy(() =>
   import('./routes/Host').then(m => ({ default: m.Host }))
 );
+const Projection = lazy(() =>
+  import('./routes/Projection').then(m => ({ default: m.Projection }))
+);
 const Join = lazy(() => chargeJoin().then(m => ({ default: m.Join })));
 const Play = lazy(() =>
   import('./routes/Play').then(m => ({ default: m.Play }))
@@ -116,6 +119,32 @@ function RouteBreadcrumbs() {
     addBreadcrumb('route', loc.pathname);
   }, [loc.pathname]);
   return null;
+}
+
+/**
+ * Consentement et mise à jour, partout SAUF sur l'écran projeté : personne n'y
+ * répondrait, et l'hôte a les mêmes dans sa propre fenêtre.
+ */
+function Announcements({ lang }: { lang: string }) {
+  if (useLocation().pathname.startsWith('/screen/')) return null;
+  return (
+    <>
+      {/* Une `region`, pas une boîte modale : elle ne recouvre rien et ne
+          piège pas le focus — un bandeau qui bloquerait une partie en cours
+          serait exactement le « dark pattern » que le RGPD nomme. Ne rend
+          RIEN tant que `VITE_POSTHOG_KEY` n'est pas posée.
+          `LabelsProvider` : sans lui, la question était posée en français
+          quelle que soit la langue choisie — la coquille ne relaie pas la
+          langue de l'app aux libellés du socle. */}
+      <LabelsProvider locale={lang}>
+        <ConsentBanner
+          posthogKey={import.meta.env.VITE_POSTHOG_KEY}
+          loader={() => import('posthog-js/dist/module.slim.js')}
+        />
+      </LabelsProvider>
+      <UpdatePrompt />
+    </>
+  );
 }
 
 /** Écran bloquant si la config n'est pas exploitable (App Check requis manquant). */
@@ -171,6 +200,7 @@ export function App() {
               <Route path="/create/new" element={<QuizEditor />} />
               <Route path="/create/:quizId" element={<QuizEditor />} />
               <Route path="/host/:sessionId" element={<Host />} />
+              <Route path="/screen/:sessionId" element={<Projection />} />
               <Route path="/join" element={<Join />} />
               <Route path="/play/:sessionId" element={<Play />} />
               <Route path="/solo" element={<Solo />} />
@@ -182,20 +212,7 @@ export function App() {
           {/* PAS DE LIENS FAMILLE ICI : la règle du 06/09/2026 les veut sur
               l'accueil et le Compte seulement — voir Home et Account. Sous
               toutes les routes, ils suivaient une partie en cours. */}
-          {/* Une `region`, pas une boîte modale : elle ne recouvre rien et ne
-              piège pas le focus — un bandeau qui bloquerait une partie en cours
-              serait exactement le « dark pattern » que le RGPD nomme. Ne rend
-              RIEN tant que `VITE_POSTHOG_KEY` n'est pas posée.
-              `LabelsProvider` : sans lui, la question était posée en français
-              quelle que soit la langue choisie — la coquille ne relaie pas la
-              langue de l'app aux libellés du socle. */}
-          <LabelsProvider locale={lang}>
-            <ConsentBanner
-              posthogKey={import.meta.env.VITE_POSTHOG_KEY}
-              loader={() => import('posthog-js/dist/module.slim.js')}
-            />
-          </LabelsProvider>
-          <UpdatePrompt />
+          <Announcements lang={lang} />
           {/* L'INVITE D'INSTALLATION A QUITTÉ LA COQUILLE pour l'accueil. Le
               bandeau maison était une barre flottante, celui du socle est un
               élément de flux : le laisser ici le poserait au hasard du dernier

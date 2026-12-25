@@ -229,6 +229,13 @@ export const de = {
   'host.playersConnected': v => `${v.n} Spieler verbunden`,
   'host.kickAria': v => `${v.pseudo} entfernen`,
   'host.invite': 'Einladen',
+  'host.projectScreen': 'Projizierter Bildschirm',
+  'host.screenBlocked':
+    'Fenster blockiert: Erlaube Pop-ups für diese Seite und versuche es erneut.',
+  'screen.joinAt': 'Tritt dem Spiel bei auf',
+  'screen.notHost':
+    'Öffne diese Ansicht auf dem Gerät des Hosts über „Projizierter Bildschirm“.',
+  'screen.fullscreen': 'Vollbild',
   'host.start': 'Spiel starten',
   'host.pause': 'Pause',
   'host.resume': 'Fortsetzen',

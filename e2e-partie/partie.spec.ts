@@ -106,6 +106,44 @@ async function ficheServeur(hote: Page, pseudo: string) {
   return Object.values(joueurs ?? {}).find(j => j.pseudo === pseudo);
 }
 
+/** Écrit dans la partie en administrateur, pour des contenus hors norme. */
+async function ecrireServeur(hote: Page, chemin: string, valeur: object) {
+  const sid = hote.url().split('/host/')[1];
+  const reponse = await fetch(
+    `http://127.0.0.1:9000/sessions/${sid}/${chemin}.json?ns=demo-mister-qowa-default-rtdb`,
+    {
+      method: 'PATCH',
+      headers: { Authorization: 'Bearer owner' },
+      body: JSON.stringify(valeur),
+    }
+  );
+  expect(reponse.ok).toBe(true);
+}
+
+/** Ouvre l'écran projeté comme l'hôte le fait, depuis un ordinateur. */
+async function projeter(hote: Page) {
+  await hote.setViewportSize({ width: 1280, height: 800 });
+  const [ecran] = await Promise.all([
+    hote.waitForEvent('popup'),
+    bouton(hote, 'Écran projeté').click(),
+  ]);
+  await ecran.setViewportSize({ width: 1920, height: 1080 });
+  return ecran;
+}
+
+const toutTient = (ecran: Page) =>
+  expect
+    .poll(() =>
+      ecran
+        .locator('html')
+        .evaluate(
+          el =>
+            el.scrollWidth <= el.clientWidth &&
+            el.scrollHeight <= el.clientHeight
+        )
+    )
+    .toBe(true);
+
 /** Coupe le réseau et attend que le serveur ait constaté le départ. */
 async function couper(hote: Page, joueur: Page, pseudo: string) {
   await joueur.context().setOffline(true);
@@ -255,4 +293,127 @@ test('la pause ne coûte ni points ni question', async ({ partie }) => {
   await bouton(hote, 'Question suivante').click();
   await bouton(alice, 'Vrai').click();
   await expect(hote.getByText('1/2 ont répondu')).toBeVisible();
+});
+
+test("l'écran projeté suit la partie, sans les boutons de l'hôte", async ({
+  partie,
+}) => {
+  const { hote, rejoindre } = partie;
+  const ecran = await projeter(hote);
+
+  /** Rien à cliquer hormis le plein écran, et rien qui dépasse. */
+  const pretAProjeter = async () => {
+    await expect(ecran.getByRole('button')).toHaveText(['Plein écran']);
+    await toutTient(ecran);
+  };
+
+  // Au salon : de quoi entrer, et qui est là.
+  const alice = await rejoindre('Alice');
+  const bob = await rejoindre('Bob');
+  await expect(ecran.getByText(/^\d{4}\s\d{4}$/)).toBeVisible();
+  await expect(ecran.locator('img[src^="data:image/svg"]')).toBeVisible();
+  await expect(ecran.getByText('Alice')).toBeVisible();
+  await expect(ecran.getByText('2 joueurs connectés')).toBeVisible();
+  await pretAProjeter();
+
+  // La question, telle que les joueurs la voient, sans trahir la réponse.
+  await bouton(hote, 'Démarrer la partie').click();
+  const reponse = (ville: string) =>
+    ecran.getByRole('listitem').filter({ hasText: ville });
+  const bonne = ecran.getByRole('img', { name: 'Bonne réponse' });
+  await expect(reponse('Canberra')).toBeVisible();
+  expect(await aspect(reponse('Canberra'))).toEqual(
+    await aspect(bouton(alice, 'Canberra'))
+  );
+  await bouton(alice, 'Canberra').click();
+  await expect(ecran.getByText('1/2 ont répondu')).toBeVisible();
+  await expect(bonne).toHaveCount(0);
+  await pretAProjeter();
+
+  await bouton(bob, 'Sydney').click();
+  await expect(
+    ecran.getByRole('heading', { name: 'Classement' })
+  ).toBeVisible();
+  await expect(bonne).toHaveCount(1);
+  await expect(reponse('Canberra').locator(bonne)).toBeVisible();
+  await expect(reponse('Alice')).toBeVisible();
+  await pretAProjeter();
+
+  // Rechargé en pleine partie, il reprend où elle en est.
+  await bouton(hote, 'Question suivante').click();
+  await bouton(hote, 'Pause').click();
+  await ecran.reload();
+  await expect(ecran.getByText('Question 2/5')).toBeVisible();
+  await expect(ecran.getByText('Pause')).toBeVisible();
+  await bouton(hote, 'Clore maintenant').click();
+  await bouton(hote, 'Terminer & podium').click();
+  await expect(ecran.getByRole('heading', { name: /Podium/ })).toBeVisible();
+  await expect(ecran.getByText('Alice')).toBeVisible();
+  await pretAProjeter();
+
+  // Ouvert ailleurs que chez l'hôte, il dit quoi faire.
+  await bob.goto(`/#/screen/${hote.url().split('/host/')[1]}`);
+  await expect(bob.getByText(/depuis l’appareil de l’hôte/)).toBeVisible();
+
+  await bouton(hote, 'Nouvelle partie').click();
+  await expect(ecran.getByText(/n’existe plus/)).toBeVisible();
+});
+
+test("l'écran projeté montre tout, même les contenus les plus longs", async ({
+  partie,
+}) => {
+  const { hote, rejoindre } = partie;
+  const ecran = await projeter(hote);
+  await rejoindre('Alice');
+  const formats = async () => {
+    for (const [width, height] of [
+      [1920, 1080],
+      [1024, 768],
+    ] as const) {
+      await ecran.setViewportSize({ width, height });
+      await toutTient(ecran);
+    }
+  };
+  const quarante = (i: number) => `Pseudo bien long ${i}`;
+
+  const joueurs = Array.from({ length: 40 }, (_, i) => [
+    `j${i}`,
+    { pseudo: quarante(i), joinedAt: i + 1, avatar: '🐼' },
+  ]);
+  await ecrireServeur(hote, 'players', Object.fromEntries(joueurs));
+  await expect(ecran.getByText('41 joueurs connectés')).toBeVisible();
+  // La dernière arrivée se voit, quel que soit le monde.
+  await expect(ecran.getByText('Alice')).toBeInViewport();
+  await formats();
+
+  await bouton(hote, 'Démarrer la partie').click();
+  await expect(ecran.getByText('Question 1/5')).toBeVisible();
+  const phrase = 'Une phrase assez longue pour remplir plusieurs lignes ';
+  await ecrireServeur(hote, 'current', {
+    prompt: `${phrase.repeat(5)}FIN`,
+    mediaUrl: `data:image/svg+xml,${encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900"><rect width="1600" height="900" fill="teal"/></svg>'
+    )}`,
+    options: ['a', 'b', 'c', 'd'].map(id => ({
+      id,
+      label: `${phrase.repeat(2)}${id}`,
+    })),
+  });
+  await expect(ecran.getByRole('heading', { name: /FIN$/ })).toBeVisible();
+  await formats();
+
+  await bouton(hote, 'Clore maintenant').click();
+  await expect(
+    ecran.getByRole('heading', { name: 'Classement' })
+  ).toBeVisible();
+  await ecrireServeur(hote, 'leaderboard', {
+    top: Array.from({ length: 10 }, (_, i) => ({
+      uid: `j${i}`,
+      pseudo: quarante(i),
+      avatar: '🐼',
+      total: 9000 - i * 321,
+    })),
+  });
+  await expect(ecran.getByText(quarante(5))).toBeVisible();
+  await formats();
 });

@@ -230,6 +230,13 @@ export const en = {
   'host.playersConnected': v => `${v.n} player${s(Number(v.n))} connected`,
   'host.kickAria': v => `Remove ${v.pseudo}`,
   'host.invite': 'Invite',
+  'host.projectScreen': 'Projected screen',
+  'host.screenBlocked':
+    'Window blocked: allow pop-ups for this site, then try again.',
+  'screen.joinAt': 'Join the game at',
+  'screen.notHost':
+    'Open this screen from the host’s device, with the “Projected screen” button.',
+  'screen.fullscreen': 'Full screen',
   'host.start': 'Start the game',
   'host.pause': 'Pause',
   'host.resume': 'Resume',
