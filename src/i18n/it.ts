@@ -229,6 +229,13 @@ export const it = {
     `${v.n} giocator${ei(Number(v.n))} conness${oi(Number(v.n))}`,
   'host.kickAria': v => `Rimuovi ${v.pseudo}`,
   'host.invite': 'Invita',
+  'host.projectScreen': 'Schermo proiettato',
+  'host.screenBlocked':
+    'Finestra bloccata: consenti i pop-up per questo sito, poi riprova.',
+  'screen.joinAt': 'Unisciti alla partita su',
+  'screen.notHost':
+    'Apri questo schermo dal dispositivo dell’host, con il pulsante «Schermo proiettato».',
+  'screen.fullscreen': 'Schermo intero',
   'host.start': 'Avvia la partita',
   'host.pause': 'Pausa',
   'host.resume': 'Riprendi',

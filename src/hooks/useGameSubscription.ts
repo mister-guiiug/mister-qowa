@@ -208,6 +208,7 @@ export function useHostView(sessionId: string | null): HostView {
 export function useSessionMeta(sessionId: string | null): {
   quizId: string | undefined;
   pin: string | undefined;
+  hostUid: string | undefined;
 } {
   const quizId = useRtdbValue<string>(
     sessionId ? `${metaPath(sessionId)}/quizId` : null
@@ -215,7 +216,23 @@ export function useSessionMeta(sessionId: string | null): {
   const pin = useRtdbValue<string>(
     sessionId ? `${metaPath(sessionId)}/pin` : null
   );
-  return { quizId, pin };
+  const hostUid = useRtdbValue<string>(
+    sessionId ? `${metaPath(sessionId)}/hostUid` : null
+  );
+  return { quizId, pin, hostUid };
+}
+
+/** Bonne réponse et explication, publiées par l'hôte à la clôture seulement. */
+export function usePublishedAnswer(
+  sessionId: string | null,
+  questionId: string | null
+): { correct: string | undefined; explanation: string | undefined } {
+  const base =
+    sessionId && questionId ? revealPath(sessionId, questionId) : null;
+  return {
+    correct: useRtdbValue<string>(base && `${base}/correct`),
+    explanation: useRtdbValue<string>(base && `${base}/explanation`),
+  };
 }
 
 export interface AnswerStats {

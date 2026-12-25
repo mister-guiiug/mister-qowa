@@ -26,7 +26,8 @@ Membre de la famille `miss-*`/`mister-*` (owner GitHub **mister-guiiug**).
 ## Statut — 🎮 JOUABLE EN LIGNE → **https://mister-guiiug.github.io/mister-qowa/**
 
 Boucle live complète : héberger un quiz → PIN → joueurs → questions chronométrées (choix multiple, vrai/faux, réponse
-libre, sondage) → scoring vitesse+justesse → leaderboard live → podium. Déployé sur Firebase (projet `mister-qowa`,
+libre, sondage) → scoring vitesse+justesse → leaderboard live → podium. Depuis un ordinateur, l'hôte peut ouvrir un
+**écran projeté** pour la télé : tout en grand, sans ses boutons. Déployé sur Firebase (projet `mister-qowa`,
 Spark) ; boucle validée end-to-end (host + joueur, rules + anti-triche) sur le projet réel. `tsc`, les tests unitaires,
 les tests des règles et le build (Vite 8/PWA) au vert.
 

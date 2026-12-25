@@ -226,6 +226,13 @@ export const fr = {
     `${v.n} joueur${frPlural(Number(v.n))} connecté${frPlural(Number(v.n))}`,
   'host.kickAria': v => `Exclure ${v.pseudo}`,
   'host.invite': 'Inviter',
+  'host.projectScreen': 'Écran projeté',
+  'host.screenBlocked':
+    'Fenêtre bloquée : autorise les pop-ups pour ce site, puis réessaie.',
+  'screen.joinAt': 'Rejoins la partie sur',
+  'screen.notHost':
+    'Ouvre cet écran depuis l’appareil de l’hôte, avec le bouton « Écran projeté ».',
+  'screen.fullscreen': 'Plein écran',
   'host.start': 'Démarrer la partie',
   'host.pause': 'Pause',
   'host.resume': 'Reprendre',

@@ -229,6 +229,13 @@ export const es = {
     `${v.n} jugador${cons(Number(v.n))} conectado${s(Number(v.n))}`,
   'host.kickAria': v => `Expulsar a ${v.pseudo}`,
   'host.invite': 'Invitar',
+  'host.projectScreen': 'Pantalla proyectada',
+  'host.screenBlocked':
+    'Ventana bloqueada: permite las ventanas emergentes de este sitio y vuelve a intentarlo.',
+  'screen.joinAt': 'Únete a la partida en',
+  'screen.notHost':
+    'Abre esta pantalla desde el dispositivo del anfitrión, con el botón «Pantalla proyectada».',
+  'screen.fullscreen': 'Pantalla completa',
   'host.start': 'Empezar la partida',
   'host.pause': 'Pausa',
   'host.resume': 'Reanudar',
