@@ -16,6 +16,7 @@ import { computeScore } from '@shared/scoring';
 import { STREAK_BONUS_PCT } from '@shared/gameState';
 import type { Quiz } from '@shared/contracts';
 import { useT } from '../i18n';
+import { optionsIn } from '../lib/labels';
 
 /** Mode solo : on joue un quiz à son rythme, 100 % local (aucun backend). */
 export function Solo() {
@@ -205,7 +206,10 @@ export function Solo() {
   }
 
   if (!q) return null;
-  const pub = publicQuestionFields(q, index, quiz.questions.length);
+  const pub = optionsIn(
+    publicQuestionFields(q, index, quiz.questions.length),
+    t
+  );
   const options = 'options' in pub ? pub.options : undefined;
   const remaining = Math.max(
     0,

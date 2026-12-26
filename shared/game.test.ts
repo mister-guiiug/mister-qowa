@@ -6,6 +6,7 @@ import {
   publicQuestionFields,
 } from './game';
 import { shardOf, ANSWER_SHARDS } from './gameState';
+import { joinRefusal } from './gameState';
 import { makeTeams, TEAM_PRESETS } from './teams';
 import type { Question } from './contracts';
 
@@ -88,5 +89,23 @@ describe('makeTeams', () => {
     expect(makeTeams(3)).toHaveLength(3);
     expect(makeTeams(9)).toHaveLength(4);
     expect(makeTeams(3)).toEqual(TEAM_PRESETS.slice(0, 3));
+  });
+});
+
+describe('joinRefusal', () => {
+  it('admet les retardataires jusqu’au podium', () => {
+    expect(joinRefusal('LOBBY', false)).toBeNull();
+    expect(joinRefusal('QUESTION_ACTIVE', false)).toBeNull();
+    expect(joinRefusal('LEADERBOARD', false)).toBeNull();
+    expect(joinRefusal('PODIUM', false)).toBe('err.gameOver');
+  });
+
+  it('en élimination, on n’entre qu’au salon', () => {
+    expect(joinRefusal('LOBBY', true)).toBeNull();
+    expect(joinRefusal('QUESTION_ACTIVE', true)).toBe('err.gameStarted');
+  });
+
+  it('une salle sans état n’accueille personne', () => {
+    expect(joinRefusal(null, false)).toBe('err.gameOver');
   });
 });

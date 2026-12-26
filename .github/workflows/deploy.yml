@@ -14,12 +14,17 @@ permissions:
 jobs:
   deploy:
     uses: mister-guiiug/dev-pwa-config/.github/workflows/pwa-deploy.yml@v6
-    # PAS de `secrets: inherit` : le seul secret déclaré par
-    # `pwa-deploy.yml` est `FIREBASE_SERVICE_ACCOUNT_KEY`, et ce dépôt ne
-    # déploie pas sur Firebase. Hériter enverrait TOUS les secrets du dépôt
-    # à un workflow qui n'en attend aucun ici.
+    # PAS de `secrets: inherit` : le seul secret attendu est nommé, les autres
+    # restent dans ce dépôt.
+    secrets:
+      FIREBASE_SERVICE_ACCOUNT_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_KEY }}
     with:
       use-base-path: true
+      # Publication des Security Rules. Éteinte tant que la variable de dépôt
+      # FIREBASE_RULES_PROJECT est absente : allumée sans la clé, elle ferait
+      # échouer le déploiement (docs/FIREBASE_SETUP.md, § 5).
+      firebase-project: ${{ vars.FIREBASE_RULES_PROJECT }}
+      firebase-only: database,firestore:rules
       # LE SEUL INTERRUPTEUR DE LA MESURE D'AUDIENCE, ET IL EST ICI.
       #
       # `pwa-deploy.yml` n'injecte QUE ce que l'appelant lui donne : sans

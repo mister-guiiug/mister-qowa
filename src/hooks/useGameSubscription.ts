@@ -3,7 +3,7 @@
  * son score, son reveal et le top du leaderboard — JAMAIS l'arbre complet
  * (`players` à 1000 entrées). L'arbre joueurs est réservé au host.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { onValue, onChildAdded, onChildChanged, ref } from 'firebase/database';
 import { getDb } from '../firebase/app';
 import {
@@ -16,6 +16,7 @@ import {
   playerRevealPath,
   revealPath,
   metaPath,
+  hostLeftAtPath,
   answersQuestionPath,
   reactionsPath,
   teamLeaderboardPath,
@@ -29,6 +30,8 @@ import type {
   Player,
   PlayerReveal,
 } from '@shared/contracts';
+import { useT } from '../i18n';
+import { optionsIn } from '../lib/labels';
 import { reportError } from '../lib/report';
 
 /** Laisse le temps à la réinscription avant de croire à un vrai refus. */
@@ -96,7 +99,36 @@ export interface PlayerView {
   kicked: boolean;
   /** Question en pause (réponses bloquées côté serveur). */
   paused: boolean;
+  /** L'hôte n'est plus à son écran : la partie n'avance plus. */
+  hostAway: boolean;
   leaderboard: LeaderboardEntry[];
+}
+
+/** Recharger sa page n'est pas partir : on laisse à l'hôte le temps de revenir. */
+const HOST_AWAY_GRACE_MS = 3000;
+
+function useHostAway(sessionId: string | null): boolean {
+  const leftAt = useRtdbValue<number>(
+    sessionId ? hostLeftAtPath(sessionId) : null
+  );
+  const [confirmed, setConfirmed] = useState<number | undefined>(undefined);
+  useEffect(() => {
+    if (leftAt === undefined) return;
+    const id = setTimeout(() => setConfirmed(leftAt), HOST_AWAY_GRACE_MS);
+    return () => clearTimeout(id);
+  }, [leftAt]);
+  return leftAt !== undefined && confirmed === leftAt;
+}
+
+/** La question en cours, « Vrai / Faux » traduits dans la langue de l'écran. */
+function useCurrentQuestion(
+  sessionId: string | null
+): PublicQuestion | undefined {
+  const t = useT();
+  const raw = useRtdbValue<PublicQuestion>(
+    sessionId ? currentPath(sessionId) : null
+  );
+  return useMemo(() => raw && optionsIn(raw, t), [raw, t]);
 }
 
 export function usePlayerView(
@@ -107,9 +139,7 @@ export function usePlayerView(
   const state = useRtdbValue<GameState>(
     sessionId ? statePath(sessionId) : null
   );
-  const current = useRtdbValue<PublicQuestion>(
-    sessionId ? currentPath(sessionId) : null
-  );
+  const current = useCurrentQuestion(sessionId);
   const score = useRtdbValue<Score>(
     sessionId && uid ? scorePath(sessionId, uid) : null,
     inscription
@@ -139,6 +169,7 @@ export function usePlayerView(
   const paused = useRtdbValue<boolean>(
     sessionId ? `${metaPath(sessionId)}/paused` : null
   );
+  const hostAway = useHostAway(sessionId);
   return {
     state,
     current,
@@ -147,6 +178,7 @@ export function usePlayerView(
     correctChoice,
     explanation,
     kicked: kicked === true,
+    hostAway,
     paused: paused === true,
     leaderboard: asArray<LeaderboardEntry>(leaderboardRaw),
   };
@@ -170,9 +202,7 @@ export function useHostView(sessionId: string | null): HostView {
   const state = useRtdbValue<GameState>(
     sessionId ? statePath(sessionId) : null
   );
-  const current = useRtdbValue<PublicQuestion>(
-    sessionId ? currentPath(sessionId) : null
-  );
+  const current = useCurrentQuestion(sessionId);
   const players = useRtdbValue<Record<string, Player>>(
     sessionId ? playersPath(sessionId) : null
   );
@@ -240,9 +270,16 @@ export interface AnswerStats {
   byChoice: Record<string, number>;
   /** Joueurs ayant répondu. */
   uids: string[];
+  /** Ce que chacun a répondu, dans l'ordre de `uids`. */
+  choices: string[];
 }
 
-const NO_ANSWERS: AnswerStats = { count: 0, byChoice: {}, uids: [] };
+const NO_ANSWERS: AnswerStats = {
+  count: 0,
+  byChoice: {},
+  uids: [],
+  choices: [],
+};
 
 /** Stats de réponses de la question courante (HOST uniquement — lit /answers). */
 export function useAnswerStats(
@@ -267,15 +304,20 @@ export function useAnswerStats(
           Record<string, { choice: string }>
         >;
         const byChoice: Record<string, number> = {};
-        const seen = new Set<string>();
+        const seen = new Map<string, string>();
         for (const shard of Object.values(shards)) {
           for (const [pid, a] of Object.entries(shard)) {
             if (seen.has(pid)) continue;
-            seen.add(pid);
+            seen.set(pid, a.choice);
             byChoice[a.choice] = (byChoice[a.choice] ?? 0) + 1;
           }
         }
-        setStats({ count: seen.size, byChoice, uids: [...seen] });
+        setStats({
+          count: seen.size,
+          byChoice,
+          uids: [...seen.keys()],
+          choices: [...seen.values()],
+        });
       },
       err => reportError(err, { type: 'rtdb', path: 'answers' })
     );

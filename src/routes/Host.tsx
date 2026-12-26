@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Navigate } from 'react-router-dom';
 import {
-  X,
   Share2,
   SkipForward,
   RefreshCw,
@@ -25,6 +24,8 @@ import {
 } from '../hooks/useServerTime';
 import { useAsyncAction } from '../hooks/useAsyncAction';
 import { feedback } from '../lib/feedback';
+import { PlayerChips, PlayersPanel } from '../components/PlayersPanel';
+import { FreeAnswers } from '../components/FreeAnswers';
 import { AnswerDistribution } from '../components/AnswerDistribution';
 import { answerStyle } from '../components/answerStyles';
 import { JoinQr } from '../components/JoinQr';
@@ -32,12 +33,15 @@ import { useGameStore } from '../store/gameStore';
 import { useQuizLibrary } from '../store/quizStore';
 import {
   nextQuestion,
+  openQuestion,
   closeQuestion,
   endGame,
   sendReaction,
   skipQuestion,
   restartSession,
+  acceptAnswer,
   closeSession,
+  keepHostPresent,
   kickPlayer,
   pauseQuestion,
   replayQuestion,
@@ -53,11 +57,13 @@ import { shareInfoKey } from '../lib/shareFeedback';
 import { FloatingReactions, ReactionBar } from '../components/Reactions';
 import { TeamLeaderboard } from '../components/TeamLeaderboard';
 import { PinBadge } from '../components/PinBadge';
+import { GetReady } from '../components/GetReady';
 import { Countdown } from '../components/Countdown';
 import { TimerBar } from '../components/TimerBar';
 import { Leaderboard } from '../components/Leaderboard';
 import { Podium } from '../components/Podium';
 import { useNetworkGuard } from '../hooks/useNetworkGuard';
+import { COUNTDOWN_MS } from '@shared/gameState';
 import { useErr, useT } from '../i18n';
 
 /**
@@ -109,10 +115,45 @@ export function Host() {
   const reactions = useReactions(sessionId ?? null);
   const teamStandings = useTeamLeaderboard(sessionId ?? null);
 
+  useEffect(() => {
+    if (sessionId && state) return keepHostPresent(sessionId);
+    // Seule compte l'EXISTENCE de la salle, pas l'étape de la partie.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionId, !state]);
+
   // Un écran d'hôte qui s'éteint gèle la partie : c'est lui qui la fait avancer.
   useWakeLock(!!state && state !== 'PODIUM');
 
   const allAnswered = everyoneAnswered(players, scores, stats.uids);
+
+  // « 3, 2, 1 » écoulés : la question est posée.
+  useEffect(() => {
+    if (state !== 'QUESTION_COUNTDOWN' || !current || !quiz || !sessionId)
+      return;
+    // Coupé du réseau pendant le décompte : on la pose au retour.
+    if (!guard.allowed) return;
+    const ms = current.activatedAt + COUNTDOWN_MS - serverNow(offset);
+    const id = setTimeout(
+      () =>
+        openQuestion(sessionId, quiz, current.index).catch(e =>
+          setError(err(e))
+        ),
+      Math.min(COUNTDOWN_MS, Math.max(0, ms))
+    );
+    return () => clearTimeout(id);
+    // deps volontairement primitives, comme pour l'auto-clôture ci-dessous
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    state,
+    current?.questionId,
+    current?.activatedAt,
+    current?.index,
+    quiz,
+    sessionId,
+    offset,
+    guard.allowed,
+    setError,
+  ]);
 
   // Auto-clôture quand le compte à rebours atteint 0, ou dès que tout le monde a
   // répondu (closeQuestion est idempotent). UN SEUL minuteur pour les deux.
@@ -262,6 +303,9 @@ export function Host() {
       </Screen>
     );
 
+  const kick = (puid: string) => void act(() => kickPlayer(sessionId, puid));
+  // Un joueur exclu après avoir répondu ne compte plus parmi les réponses.
+  const answered = stats.uids.filter(id => players[id]).length;
   const isLast = current ? current.index >= current.total - 1 : false;
   const curQ = quiz && current ? quiz.questions[current.index] : undefined;
   const correctId =
@@ -349,26 +393,7 @@ export function Host() {
           <p className="text-white/70">
             {t('host.playersConnected', { n: playerCount })}
           </p>
-          <div className="flex max-h-40 max-w-full flex-wrap justify-center gap-2 overflow-auto">
-            {Object.entries(players).map(([puid, p]) => (
-              <span
-                key={puid}
-                className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-white/10 pl-3 text-sm"
-              >
-                {p.avatar ? <span aria-hidden>{p.avatar}</span> : null}
-                <span className="truncate">{p.pseudo}</span>
-                <button
-                  type="button"
-                  {...guard.disabledProps}
-                  onClick={guard.wrap(() => void kickPlayer(sessionId, puid))}
-                  aria-label={t('host.kickAria', { pseudo: p.pseudo })}
-                  className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-white/60 hover:bg-rose-500/30 hover:text-rose-200 aria-disabled:opacity-50"
-                >
-                  <X className="size-4" />
-                </button>
-              </span>
-            ))}
-          </div>
+          <PlayerChips players={players} onKick={kick} />
           <div className="flex w-full flex-col gap-2">
             {pin ? (
               <Button full variant="ghost" onClick={() => void invite()}>
@@ -388,6 +413,10 @@ export function Host() {
             </Button>
           </div>
         </div>
+      ) : null}
+
+      {state === 'QUESTION_COUNTDOWN' && current ? (
+        <GetReady current={current} />
       ) : null}
 
       {state === 'QUESTION_ACTIVE' && current ? (
@@ -446,7 +475,7 @@ export function Host() {
             </ul>
           ) : null}
           <p className="text-center text-white/70">
-            {t('host.answered', { count: stats.count, total: playerCount })}
+            {t('host.answered', { count: answered, total: playerCount })}
             {eliminationMode ? t('host.inPlaySuffix', { n: survivors }) : ''}
           </p>
           <div className="flex flex-col gap-2">
@@ -538,6 +567,28 @@ export function Host() {
               correctId={correctId}
             />
           ) : null}
+          {curQ?.type === 'free_text' && current ? (
+            <FreeAnswers
+              question={curQ}
+              answers={stats.choices}
+              disabled={busy || !guard.allowed}
+              onAccept={text =>
+                void act(async () => {
+                  const fixed = await acceptAnswer(
+                    sessionId,
+                    quiz,
+                    current.index,
+                    text
+                  );
+                  setHost({
+                    sessionId,
+                    pin: pin ?? metaPin ?? '',
+                    quiz: fixed,
+                  });
+                })
+              }
+            />
+          ) : null}
           {eliminationMode ? (
             <p className="text-center text-white/70">
               {t('host.survivorsLine', { n: survivors })}
@@ -615,6 +666,11 @@ export function Host() {
         </div>
       ) : null}
 
+      {state !== 'LOBBY' && state !== 'PODIUM' ? (
+        <div className="mt-4">
+          <PlayersPanel pin={pin} players={players} onKick={kick} />
+        </div>
+      ) : null}
       {state !== 'LOBBY' ? (
         <div className="mt-auto pt-4">
           <ReactionBar onSend={e => void sendReaction(sessionId, e)} />

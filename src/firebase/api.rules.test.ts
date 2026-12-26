@@ -54,6 +54,10 @@ import {
   kickPlayer,
   lookupSession,
   nextQuestion,
+  openQuestion,
+  acceptAnswer,
+  keepHostPresent,
+  leaveSession,
   pauseQuestion,
   restartSession,
   submitAnswer,
@@ -141,6 +145,30 @@ describe('joinSession sous les Security Rules', () => {
     expect(Object.keys(players)).toHaveLength(MAX_PLAYERS);
   });
 
+  it('un pseudo déjà pris est refusé, sans laisser le joueur inscrit', async () => {
+    await seedPlayers(1);
+    await expect(joinSession(PIN, ' p0 ')).rejects.toMatchObject({
+      key: 'err.pseudoTaken',
+    });
+    expect(Object.keys(await readPlayers())).toEqual(['p0']);
+    // Revenir sous son propre nom, si.
+    await joinSession(PIN, 'Alice');
+    await expect(joinSession(PIN, 'Alice')).resolves.toBeDefined();
+  });
+
+  it('un retardataire entre en cours de partie, pas en élimination', async () => {
+    await asAdmin(db =>
+      set(ref(db, `sessions/${SID}/state`), 'QUESTION_ACTIVE')
+    );
+    await expect(lookupSession(PIN)).resolves.toMatchObject({ sessionId: SID });
+    await expect(joinSession(PIN, 'Alice')).resolves.toBeDefined();
+    await asAdmin(db =>
+      set(ref(db, `sessions/${SID}/meta/eliminationMode`), true)
+    );
+    for (const essai of [() => lookupSession(PIN), () => joinSession(PIN, 'A')])
+      await expect(essai()).rejects.toMatchObject({ key: 'err.gameStarted' });
+  });
+
   it('un joueur banni est refusé avec le bon motif', async () => {
     await asAdmin(db =>
       set(ref(db, `sessions/${SID}/meta/banned/${ALICE}`), true)
@@ -172,6 +200,12 @@ async function as<T>(uid: string, db: Database, fn: () => Promise<T>) {
   return fn();
 }
 
+/** Annonce puis pose la question, sans attendre le « 3, 2, 1 ». */
+async function ask(...args: Parameters<typeof nextQuestion>) {
+  await nextQuestion(...args);
+  await openQuestion(...args);
+}
+
 const connect = (uid: string) =>
   env.authenticatedContext(uid).database() as unknown as Database;
 
@@ -199,7 +233,7 @@ describe('un joueur qui perd le réseau', () => {
 
   /** Le départ en jeu n'est protégé qu'une fois confirmé par le serveur. */
   const startGame = async () => {
-    await asHost(() => nextQuestion(SID, QUIZ, 0));
+    await asHost(() => ask(SID, QUIZ, 0));
     await sleep(500);
   };
 
@@ -244,7 +278,7 @@ describe('un joueur qui perd le réseau', () => {
     await sleep(500);
     goOffline(alice);
     await vi.waitFor(async () => expect(await readPlayers()).toEqual({}), 5000);
-    await asHost(() => nextQuestion(SID, QUIZ, 0));
+    await asHost(() => ask(SID, QUIZ, 0));
     goOnline(alice);
     await vi.waitFor(
       async () => expect((await readPlayers())[ALICE]?.pseudo).toBe('Alice'),
@@ -297,7 +331,7 @@ describe('la clôture', () => {
     const alice = connect(ALICE);
     const host = connect(HOST);
     await as(ALICE, alice, () => joinSession(PIN, 'Alice'));
-    await as(HOST, host, () => nextQuestion(SID, QUIZ, 0));
+    await as(HOST, host, () => ask(SID, QUIZ, 0));
     await as(ALICE, alice, () => submitAnswer(SID, 'q0', 'true'));
     // Le bouton de l'hôte et la clôture automatique.
     await as(HOST, host, () =>
@@ -316,7 +350,7 @@ describe('la pause', () => {
     alice = connect(ALICE);
     host = connect(HOST);
     await as(ALICE, alice, () => joinSession(PIN, 'Alice'));
-    await asHost(() => nextQuestion(SID, QUIZ, 0));
+    await asHost(() => ask(SID, QUIZ, 0));
   });
 
   it('ne coûte pas de points à qui répond après', async () => {
@@ -333,10 +367,123 @@ describe('la pause', () => {
   it('ne bloque pas la question suivante', async () => {
     await asHost(() => pauseQuestion(SID, true));
     await asHost(() => closeQuestion(SID, QUIZ, 0));
-    await asHost(() => nextQuestion(SID, QUIZ, 1));
+    await asHost(() => ask(SID, QUIZ, 1));
     expect(await readNode('meta/paused')).toBeNull();
     await expect(
       as(ALICE, alice, () => submitAnswer(SID, 'q1', 'true'))
     ).resolves.toBeUndefined();
+  });
+});
+
+describe('les gestes de l’hôte en cours de partie', () => {
+  let alice: Database;
+  let host: Database;
+  const asAlice = <T>(fn: () => Promise<T>) => as(ALICE, alice, fn);
+  const asHost = <T>(fn: () => Promise<T>) => as(HOST, host, fn);
+
+  beforeEach(async () => {
+    alice = connect(ALICE);
+    host = connect(HOST);
+    await asAlice(() => joinSession(PIN, 'Alice', 'red'));
+  });
+
+  it('une question annoncée ne montre pas encore son texte', async () => {
+    const quiz = {
+      ...QUIZ,
+      questions: [{ ...question('q0'), prompt: 'Secret' }],
+    };
+    await asHost(() => nextQuestion(SID, quiz, 0));
+    expect(JSON.stringify(await readNode('current'))).not.toContain('Secret');
+    await asHost(() => openQuestion(SID, quiz, 0));
+    expect(await readNode('current')).toMatchObject({ prompt: 'Secret' });
+  });
+
+  it('accepter une réponse libre rend les points, une seule fois', async () => {
+    const quiz: Quiz = {
+      ...QUIZ,
+      questions: [
+        {
+          id: 'q0',
+          type: 'free_text',
+          prompt: '?',
+          basePoints: 1000,
+          timeLimitMs: 5000,
+          acceptedAnswers: ['Pays-Bas'],
+          caseSensitive: false,
+        },
+      ],
+    };
+    await asHost(() => ask(SID, quiz, 0));
+    await asAlice(() => submitAnswer(SID, 'q0', 'Hollande'));
+    await asHost(() => closeQuestion(SID, quiz, 0));
+    expect(await readNode(`scores/${ALICE}`)).toEqual({ total: 0, streak: 0 });
+
+    const fixed = await asHost(() => acceptAnswer(SID, quiz, 0, 'Hollande'));
+    await asHost(() => acceptAnswer(SID, fixed, 0, 'Hollande'));
+    const score = await readNode<Score>(`scores/${ALICE}`);
+    expect(score?.streak).toBe(1);
+    expect(score?.total).toBeGreaterThan(500);
+    expect(score?.total).toBeLessThanOrEqual(1000);
+    expect(await readNode('leaderboard/top/0/total')).toBe(score?.total);
+    expect(await readNode(`reveal/q0/${ALICE}/correct`)).toBe(true);
+  });
+
+  it('un joueur exclu après avoir répondu disparaît du classement', async () => {
+    await asHost(() => ask(SID, QUIZ, 0));
+    await asAlice(() => submitAnswer(SID, 'q0', 'true'));
+    await asHost(() => kickPlayer(SID, ALICE));
+    await asHost(() => closeQuestion(SID, QUIZ, 0));
+    expect(await readNode('scores')).toBeNull();
+    expect(await readNode('leaderboard')).toBeNull();
+  });
+
+  it('exclu devant le classement, il en sort aussitôt', async () => {
+    await asHost(() => ask(SID, QUIZ, 0));
+    await asAlice(() => submitAnswer(SID, 'q0', 'true'));
+    await asHost(() => closeQuestion(SID, QUIZ, 0));
+    expect(await readNode('leaderboard/top/0/pseudo')).toBe('Alice');
+    await asHost(() => kickPlayer(SID, ALICE));
+    expect(await readNode('scores')).toBeNull();
+    expect(await readNode('leaderboard')).toBeNull();
+  });
+
+  it('son départ est daté par le serveur, son retour l’efface', async () => {
+    const stop = await asHost(() => Promise.resolve(keepHostPresent(SID)));
+    await sleep(500);
+    goOffline(host);
+    await vi.waitFor(
+      async () => expect(await readNode('meta/hostLeftAt')).not.toBeNull(),
+      5000
+    );
+    goOnline(host);
+    await vi.waitFor(
+      async () => expect(await readNode('meta/hostLeftAt')).toBeNull(),
+      5000
+    );
+    // Quitter l'écran d'animation compte aussi.
+    stop();
+    await vi.waitFor(
+      async () => expect(await readNode('meta/hostLeftAt')).not.toBeNull(),
+      5000
+    );
+  });
+
+  it('salle fermée : le départ de l’hôte ne la recrée pas', async () => {
+    const stop = await asHost(() => Promise.resolve(keepHostPresent(SID)));
+    await sleep(500);
+    await asHost(() => closeSession(SID, PIN));
+    stop();
+    await sleep(500);
+    expect(await readNode('')).toBeNull();
+  });
+
+  it('un joueur qui quitte sort du salon ; en jeu, on ne l’attend plus', async () => {
+    await asHost(() => ask(SID, QUIZ, 0));
+    await asAlice(() => leaveSession(SID));
+    expect((await readPlayers())[ALICE]?.lastSeen).toBeDefined();
+    await asHost(() => restartSession(SID, QUIZ));
+    await asAlice(() => joinSession(PIN, 'Alice'));
+    await asAlice(() => leaveSession(SID));
+    expect(await readPlayers()).toEqual({});
   });
 });

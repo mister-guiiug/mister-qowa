@@ -4,6 +4,8 @@ import {
   eliminateAfterRound,
   everyoneAnswered,
   buildRanking,
+  acceptLate,
+  groupFreeAnswers,
 } from './round';
 import { STREAK_BONUS_PCT } from './gameState';
 import type { Question, Score } from './contracts';
@@ -215,5 +217,60 @@ describe('buildRanking', () => {
     );
     expect(premier).not.toHaveProperty('eliminated');
     expect(second).toMatchObject({ pseudo: 'B', eliminated: true });
+  });
+});
+
+describe('réponse libre acceptée après coup', () => {
+  const libre: Question = {
+    id: 'l',
+    type: 'free_text',
+    prompt: '?',
+    timeLimitMs: 10_000,
+    basePoints: 1000,
+    acceptedAnswers: ['Pays-Bas'],
+    caseSensitive: false,
+  };
+  const avant = { u1: { total: 500, streak: 2 } };
+
+  it('rend exactement les points d’une bonne réponse', () => {
+    const answers = { u1: { choice: 'Hollande', serverTs: 5_000 } };
+    const refusee = scoreRound(libre, answers, avant, 1_000, 10);
+    expect(refusee.scores.u1).toEqual({ total: 500, streak: 0 });
+
+    const elargie: Question = {
+      ...libre,
+      acceptedAnswers: ['Pays-Bas', 'Hollande'],
+    };
+    const juste = scoreRound(elargie, answers, avant, 1_000, 10);
+    expect(
+      acceptLate(elargie, refusee.reveals.u1!, refusee.scores.u1!, 10)
+    ).toEqual({ score: juste.scores.u1, reveal: juste.reveals.u1 });
+  });
+
+  it('remet en course un joueur éliminé à cette question', () => {
+    const { reveals } = scoreRound(
+      libre,
+      { u1: { choice: 'Hollande', serverTs: 5_000 } },
+      avant,
+      1_000,
+      10
+    );
+    const { score } = acceptLate(
+      libre,
+      reveals.u1!,
+      { total: 500, streak: 0, eliminated: true },
+      10
+    );
+    expect(score).not.toHaveProperty('eliminated');
+  });
+
+  it('regroupe les réponses identiques, les plus fréquentes d’abord', () => {
+    expect(
+      groupFreeAnswers(libre, ['Hollande', 'pays-bas', ' hollande ', 'Suède'])
+    ).toEqual([
+      { text: 'Hollande', count: 2, correct: false },
+      { text: 'pays-bas', count: 1, correct: true },
+      { text: 'Suède', count: 1, correct: false },
+    ]);
   });
 });

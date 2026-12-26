@@ -20,6 +20,7 @@ import {
   pinIndexPath,
   sessionPath,
   metaPath,
+  hostLeftAtPath,
   statePath,
   currentPath,
   playerPath,
@@ -36,17 +37,24 @@ import {
   teamLeaderboardPath,
 } from '@shared/paths';
 import { teamStandings, type Team } from '@shared/teams';
-import { PIN_LENGTH, MAX_PLAYERS, STREAK_BONUS_PCT } from '@shared/gameState';
+import {
+  PIN_LENGTH,
+  MAX_PLAYERS,
+  STREAK_BONUS_PCT,
+  joinRefusal,
+} from '@shared/gameState';
+import { normalizeFreeText } from '@shared/normalize';
 import {
   scoreRound,
   tallyAnswers,
   eliminateAfterRound,
   type RoundAnswer,
   buildRanking,
+  acceptLate,
   type PlayerLite,
 } from '@shared/round';
-import { publicQuestionFields } from '@shared/game';
-import type { Player, Quiz, Score } from '@shared/contracts';
+import { isCorrect, publicQuestionFields } from '@shared/game';
+import type { Player, PlayerReveal, Quiz, Score } from '@shared/contracts';
 import { generateCode } from '@mister-guiiug/dev-pwa-config/pairing';
 import { AppError } from '../lib/appError';
 import { reportError } from '../lib/report';
@@ -77,6 +85,27 @@ async function hostWrite<T>(label: string, fn: () => Promise<T>): Promise<T> {
       throw second instanceof Error ? second : new Error(String(second));
     }
   }
+}
+
+/** Les classements à publier, joueurs et équipes, d'après les scores. */
+function standings(
+  sessionId: string,
+  scores: Record<string, Score>,
+  players: Record<string, PlayerLite>,
+  teams: Team[] | null | undefined
+): Record<string, unknown> {
+  return {
+    [leaderboardPath(sessionId)]: buildRanking(scores, players),
+    ...(teams?.length
+      ? {
+          [teamLeaderboardPath(sessionId)]: teamStandings(
+            teams,
+            scores,
+            players
+          ),
+        }
+      : {}),
+  };
 }
 
 /* ---------- host ---------- */
@@ -125,6 +154,11 @@ export async function createSession(
   return { sessionId, pin };
 }
 
+/**
+ * Annonce une question : « 3, 2, 1 », le temps que chacun lève les yeux. Son
+ * texte n'est PAS encore publié : `current` est lisible par tous, et un joueur
+ * curieux prendrait de l'avance. `openQuestion` la pose ensuite.
+ */
 export async function nextQuestion(
   sessionId: string,
   quiz: Quiz,
@@ -140,6 +174,34 @@ export async function nextQuestion(
       // Question close ou sautée EN PAUSE : la suivante démarrerait bloquée.
       [`${metaPath(sessionId)}/paused`]: null,
       [`${metaPath(sessionId)}/pausedAt`]: null,
+      [currentPath(sessionId)]: {
+        questionId: q.id,
+        index,
+        total: quiz.questions.length,
+        type: q.type,
+        prompt: '',
+        timeLimitMs: q.timeLimitMs,
+        scored: q.type !== 'poll',
+        activatedAt: serverTimestamp(),
+      },
+      [statePath(sessionId)]: 'QUESTION_COUNTDOWN',
+    })
+  );
+}
+
+/** Pose la question annoncée par `nextQuestion` ; sans effet si elle l'est déjà. */
+export async function openQuestion(
+  sessionId: string,
+  quiz: Quiz,
+  index: number
+): Promise<void> {
+  const db = getDb();
+  const q = quiz.questions[index];
+  if (!q) return;
+  const state = (await get(ref(db, statePath(sessionId)))).val();
+  if (state !== 'QUESTION_COUNTDOWN') return;
+  await hostWrite('openQuestion', () =>
+    update(ref(db), {
       [currentPath(sessionId)]: {
         ...publicQuestionFields(q, index, quiz.questions.length),
         activatedAt: serverTimestamp(),
@@ -193,11 +255,16 @@ export async function closeQuestion(
   const meta = metaSnap.val() as {
     teams?: Team[];
     eliminationMode?: boolean;
+    banned?: Record<string, boolean>;
   } | null;
   const elimination = meta?.eliminationMode === true;
-  // Mode élimination : les joueurs hors course ne marquent plus de points.
+  // Ne marquent pas de points : les joueurs hors course (mode élimination), et
+  // un joueur exclu après avoir répondu, qui reviendrait au classement.
   const answers = Object.fromEntries(
-    [...flat].filter(([pid]) => !(elimination && scores[pid]?.eliminated))
+    [...flat].filter(
+      ([pid]) =>
+        !(elimination && scores[pid]?.eliminated) && !meta?.banned?.[pid]
+    )
   );
 
   // Cœur métier PUR (testé dans shared/round.test.ts).
@@ -236,17 +303,68 @@ export async function closeQuestion(
         q.explanation.trim();
     }
   }
-  updates[leaderboardPath(sessionId)] = buildRanking(scores, players);
-  const teams = meta?.teams;
-  if (teams?.length) {
-    updates[teamLeaderboardPath(sessionId)] = teamStandings(
-      teams,
-      scores,
-      players
-    );
-  }
+  Object.assign(updates, standings(sessionId, scores, players, meta?.teams));
   updates[statePath(sessionId)] = 'LEADERBOARD';
   await hostWrite('closeQuestion', () => update(ref(db), updates));
+}
+
+/**
+ * L'hôte accepte une réponse libre comptée fausse : elle rejoint les réponses
+ * acceptées, et tous ceux qu'elle rend justes reçoivent leurs points. Rend le
+ * quiz complété, pour que les statistiques et la revanche en tiennent compte.
+ */
+export async function acceptAnswer(
+  sessionId: string,
+  quiz: Quiz,
+  index: number,
+  choice: string
+): Promise<Quiz> {
+  const db = getDb();
+  const old = quiz.questions[index];
+  if (old?.type !== 'free_text') return quiz;
+  const q = { ...old, acceptedAnswers: [...old.acceptedAnswers, choice] };
+  const [stateSnap, ansSnap, scoresSnap, playersSnap, teamsSnap] =
+    await Promise.all([
+      get(ref(db, statePath(sessionId))),
+      get(ref(db, answersQuestionPath(sessionId, q.id))),
+      get(ref(db, scoresPath(sessionId))),
+      get(ref(db, playersPath(sessionId))),
+      get(ref(db, `${metaPath(sessionId)}/teams`)),
+    ]);
+  // Une fois la question suivante lancée, les séries ont continué sans elle.
+  if (stateSnap.val() !== 'LEADERBOARD') return quiz;
+  const scores = (scoresSnap.val() ?? {}) as Record<string, Score>;
+  const players = (playersSnap.val() ?? {}) as Record<string, PlayerLite>;
+  const right = new Set<string>();
+  for (const shard of Object.values(
+    (ansSnap.val() ?? {}) as Record<string, Record<string, AnswerNode>>
+  ))
+    for (const [pid, a] of Object.entries(shard))
+      if (scores[pid] && isCorrect(q, a.choice)) right.add(pid);
+
+  const updates: Record<string, unknown> = {};
+  await Promise.all(
+    [...right].map(async pid => {
+      const path = playerRevealPath(sessionId, q.id, pid);
+      const reveal = (await get(ref(db, path))).val() as PlayerReveal | null;
+      const score = scores[pid];
+      // Déjà juste, ou spectateur : rien à rendre.
+      if (!reveal || reveal.correct || !score) return;
+      const fixed = acceptLate(q, reveal, score, STREAK_BONUS_PCT);
+      scores[pid] = fixed.score;
+      updates[scorePath(sessionId, pid)] = fixed.score;
+      updates[path] = fixed.reveal;
+    })
+  );
+  Object.assign(
+    updates,
+    standings(sessionId, scores, players, teamsSnap.val() as Team[] | null)
+  );
+  await hostWrite('acceptAnswer', () => update(ref(db), updates));
+  return {
+    ...quiz,
+    questions: quiz.questions.map((x, i) => (i === index ? q : x)),
+  };
 }
 
 export async function endGame(sessionId: string, quiz?: Quiz): Promise<void> {
@@ -329,11 +447,16 @@ export async function lookupSession(
   const db = getDb();
   const sid = (await get(ref(db, pinIndexPath(pin)))).val();
   if (!sid || typeof sid !== 'string') throw new AppError('err.pinInvalid');
-  if ((await get(ref(db, statePath(sid)))).val() !== 'LOBBY')
-    throw new AppError('err.gameStarted');
-  const meta = (await get(ref(db, metaPath(sid)))).val() as {
+  const [state, metaSnap] = await Promise.all([
+    get(ref(db, statePath(sid))),
+    get(ref(db, metaPath(sid))),
+  ]);
+  const meta = metaSnap.val() as {
     teams?: Team[];
+    eliminationMode?: boolean;
   } | null;
+  const refusal = joinRefusal(state.val(), meta?.eliminationMode === true);
+  if (refusal) throw new AppError(refusal);
   return { sessionId: sid, teams: meta?.teams ?? null };
 }
 
@@ -347,10 +470,14 @@ export async function joinSession(
   const db = getDb();
   const sid = (await get(ref(db, pinIndexPath(pin)))).val();
   if (!sid || typeof sid !== 'string') throw new AppError('err.pinInvalid');
-  const state = (await get(ref(db, statePath(sid)))).val();
-  if (state !== 'LOBBY') throw new AppError('err.gameStarted');
-  const bannedSnap = await get(ref(db, `${metaPath(sid)}/banned/${user.uid}`));
-  if (bannedSnap.exists()) throw new AppError('err.youAreBanned');
+  const [state, elimination, banned] = await Promise.all([
+    get(ref(db, statePath(sid))),
+    get(ref(db, `${metaPath(sid)}/eliminationMode`)),
+    get(ref(db, `${metaPath(sid)}/banned/${user.uid}`)),
+  ]);
+  if (banned.exists()) throw new AppError('err.youAreBanned');
+  const refusal = joinRefusal(state.val(), elimination.val() === true);
+  if (refusal) throw new AppError(refusal);
   const playerRef = ref(db, playerPath(sid, user.uid));
   const player: Player = {
     pseudo,
@@ -365,10 +492,18 @@ export async function joinSession(
   // La jauge se lit APRÈS l'inscription : les Rules réservent `players` aux
   // participants, la lire avant échoue en « Permission denied » pour tout
   // nouveau joueur. Le compte inclut donc le joueur ; en trop, il se retire.
-  const count = (await get(ref(db, playersPath(sid)))).size;
-  if (count > MAX_PLAYERS) {
+  // Même raison pour les pseudos : deux « Alice » seraient indiscernables au
+  // classement. Le dernier arrivé cède la place.
+  const all = await get(ref(db, playersPath(sid)));
+  const name = normalizeFreeText(pseudo);
+  const taken = Object.entries(
+    (all.val() ?? {}) as Record<string, Player>
+  ).some(
+    ([pid, p]) => pid !== user.uid && normalizeFreeText(p.pseudo) === name
+  );
+  if (taken || all.size > MAX_PLAYERS) {
     await set(playerRef, null);
-    throw new AppError('err.gameFull');
+    throw new AppError(taken ? 'err.pseudoTaken' : 'err.gameFull');
   }
   return { sessionId: sid, player };
 }
@@ -526,14 +661,75 @@ export async function closeSession(
   await update(ref(getDb()), updates);
 }
 
-/** Exclut un joueur (host) : retire son nœud et le bannit (anti re-join). */
+/**
+ * Signale aux joueurs que l'hôte n'est plus là : c'est son écran qui fait avancer
+ * la partie, et sans lui elle resterait figée sans un mot. Le SERVEUR date son
+ * départ à la déconnexion ; quitter l'écran d'animation compte aussi. Rend la
+ * fonction d'arrêt.
+ */
+export function keepHostPresent(sessionId: string): () => void {
+  const leftRef = ref(getDb(), hostLeftAtPath(sessionId));
+  let connected = false;
+  const ignore = (e: unknown) =>
+    // Attendu quand la salle vient d'être fermée : il n'y a plus rien à dater.
+    log.warn('[presence] hôte non signalé', { error: e });
+  const offConnected = onValue(ref(getDb(), '.info/connected'), snap => {
+    connected = snap.val() === true;
+    if (!connected) return;
+    onDisconnect(leftRef).set(serverTimestamp()).catch(ignore);
+    set(leftRef, null).catch(ignore);
+  });
+  // Un second onglet de l'hôte qui se ferme le dirait parti : on le dément.
+  const offLeft = onValue(leftRef, snap => {
+    if (snap.exists() && connected) set(leftRef, null).catch(ignore);
+  });
+  return () => {
+    offConnected();
+    offLeft();
+    onDisconnect(leftRef).cancel().catch(ignore);
+    set(leftRef, serverTimestamp()).catch(ignore);
+  };
+}
+
+/** Le joueur s'en va pour de bon : au salon il disparaît, en jeu on ne l'attend plus. */
+export async function leaveSession(sessionId: string): Promise<void> {
+  const user = await ensureAuth();
+  const db = getDb();
+  const inLobby = (await get(ref(db, statePath(sessionId)))).val() === 'LOBBY';
+  if (inLobby) await set(ref(db, playerPath(sessionId, user.uid)), null);
+  else
+    await set(
+      ref(db, playerLastSeenPath(sessionId, user.uid)),
+      serverTimestamp()
+    );
+}
+
+/**
+ * Exclut un joueur (host) : retire son nœud et le bannit (anti re-join). En
+ * jeu, son score part avec lui, et les classements déjà affichés sont refaits.
+ */
 export async function kickPlayer(
   sessionId: string,
   uid: string
 ): Promise<void> {
-  await update(ref(getDb()), {
+  const db = getDb();
+  const [scoresSnap, playersSnap, teamsSnap] = await Promise.all([
+    get(ref(db, scoresPath(sessionId))),
+    get(ref(db, playersPath(sessionId))),
+    get(ref(db, `${metaPath(sessionId)}/teams`)),
+  ]);
+  const scores = (scoresSnap.val() ?? {}) as Record<string, Score>;
+  const players = (playersSnap.val() ?? {}) as Record<string, PlayerLite>;
+  const scored = Object.keys(scores).length > 0;
+  delete scores[uid];
+  delete players[uid];
+  await update(ref(db), {
     [playerPath(sessionId, uid)]: null,
+    [scorePath(sessionId, uid)]: null,
     [`${metaPath(sessionId)}/banned/${uid}`]: true,
+    ...(scored
+      ? standings(sessionId, scores, players, teamsSnap.val() as Team[] | null)
+      : {}),
   });
 }
 

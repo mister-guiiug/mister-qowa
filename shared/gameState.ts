@@ -14,6 +14,19 @@ export const GAME_STATES = [
 ] as const;
 export type GameState = (typeof GAME_STATES)[number];
 
+/**
+ * Peut-on entrer dans la partie ? Les retardataires sont admis jusqu'au podium,
+ * sauf en élimination : arriver tard y tiendrait lieu de survie.
+ */
+export function joinRefusal(
+  state: unknown,
+  elimination: boolean
+): 'err.gameStarted' | 'err.gameOver' | null {
+  if (state === 'LOBBY') return null;
+  if (!state || state === 'PODIUM' || state === 'ENDED') return 'err.gameOver';
+  return elimination ? 'err.gameStarted' : null;
+}
+
 export const QUESTION_TYPES = [
   'multiple_choice',
   'true_false',
@@ -30,7 +43,8 @@ export const MVP_QUESTION_TYPES: readonly QuestionType[] = [
 
 export const PIN_LENGTH = 8; // D7 : 10^8, densité de collision faible à l'échelle
 export const ANSWER_SHARDS = 20; // D4 : fan-in shardé
-export const COUNTDOWN_MS = 4000;
+/** « 3, 2, 1 » avant chaque question. */
+export const COUNTDOWN_MS = 3000;
 export const DEFAULT_TIME_LIMIT_MS = 20_000;
 export const DEFAULT_BASE_POINTS = 1000;
 export const STREAK_BONUS_PCT = 10;

@@ -19,6 +19,7 @@ import { submitAnswer, sendReaction, keepPlayerPresent } from '../firebase/api';
 import { FloatingReactions, ReactionBar } from '../components/Reactions';
 import { TeamLeaderboard } from '../components/TeamLeaderboard';
 import { AnswerGrid } from '../components/AnswerGrid';
+import { GetReady } from '../components/GetReady';
 import { Countdown } from '../components/Countdown';
 import { TimerBar } from '../components/TimerBar';
 import { Leaderboard } from '../components/Leaderboard';
@@ -61,6 +62,7 @@ export function Play() {
     explanation,
     kicked,
     paused,
+    hostAway,
     leaderboard,
     score,
   } = usePlayerView(sessionId ?? null, uid, inscription);
@@ -69,6 +71,8 @@ export function Play() {
   const [picked, setPicked] = useState<string | null>(null);
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
+  /** Question posée sous ses yeux : un retardataire n'a pas « oublié » de répondre. */
+  const [askedKey, setAskedKey] = useState<string | null>(null);
   const [waitedTooLong, setWaitedTooLong] = useState(false);
 
   // Reset à chaque nouvelle question OU re-pose de la même (activatedAt change).
@@ -82,6 +86,9 @@ export function Play() {
     setText('');
   }
 
+  if (state === 'QUESTION_ACTIVE' && current && askedKey !== questionKey)
+    setAskedKey(questionKey);
+
   // Idem pour le compte à rebours « session injoignable » : l'état ne porte que
   // le dépassement du délai, la condition d'affichage est dérivée.
   const [lastState, setLastState] = useState(state);
@@ -89,7 +96,10 @@ export function Play() {
     setLastState(state);
     setWaitedTooLong(false);
   }
-  const notFound = !state && waitedTooLong;
+  // Une salle qu'on a vue vivre et qui disparaît a été fermée : inutile d'attendre.
+  const [seen, setSeen] = useState(false);
+  if (state && !seen) setSeen(true);
+  const notFound = !state && (seen || waitedTooLong);
 
   // Session injoignable après un délai : sortie de secours plutôt qu'un spinner figé.
   useEffect(() => {
@@ -190,8 +200,12 @@ export function Play() {
       <Screen className="justify-center">
         {notFound ? (
           <div className="flex flex-col items-center gap-4 text-center">
-            <p className="font-display text-2xl">{t('common.notFound')}</p>
-            <p className="text-white/60">{t('common.sessionGone')}</p>
+            <p className="font-display text-2xl">
+              {t(seen ? 'play.closed' : 'common.notFound')}
+            </p>
+            <p className="text-white/60">
+              {t(seen ? 'play.closedMsg' : 'common.sessionGone')}
+            </p>
             <Button
               variant="ghost"
               onClick={() => {
@@ -223,6 +237,14 @@ export function Play() {
   return (
     <Screen>
       <FloatingReactions items={reactions} />
+      {hostAway && state !== 'PODIUM' ? (
+        <p
+          role="status"
+          className="mb-4 rounded-xl bg-amber-500/20 px-4 py-2 text-center text-sm text-amber-100"
+        >
+          {t('play.hostAway')}
+        </p>
+      ) : null}
       {state === 'LOBBY' ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
           <p className="font-display text-2xl">
@@ -230,6 +252,10 @@ export function Play() {
           </p>
           <p className="text-white/60">{t('play.waiting')}</p>
         </div>
+      ) : null}
+
+      {state === 'QUESTION_COUNTDOWN' && current ? (
+        <GetReady current={current} />
       ) : null}
 
       {state === 'QUESTION_ACTIVE' && current ? (
@@ -361,7 +387,7 @@ export function Play() {
                 ) : null}
               </p>
             </div>
-          ) : picked === null ? (
+          ) : picked === null && askedKey === questionKey ? (
             <div
               role="status"
               className="rounded-3xl bg-answer-red/20 p-4 text-center sm:p-6"
@@ -418,7 +444,8 @@ export function Play() {
             <p className="text-center text-white/60">
               {t('play.rankLine', {
                 rank: ord(myRank),
-                pts: score?.total ?? 0,
+                // Du classement, comme le rang : `score` arrive à part.
+                pts: leaderboard[myRank]!.total,
               })}
             </p>
           ) : null}

@@ -16,7 +16,7 @@ export function History() {
   const t = useT();
   const err = useErr();
   const lang = useLang(s => s.lang);
-  const dateLocale = lang === 'fr' ? 'fr-FR' : 'en-GB';
+  const dateLocale = lang === 'en' ? 'en-GB' : lang;
   const nav = useNavigate();
   const [results, setResults] = useState<GameResult[] | null>(null);
   const [error, setError] = useState<string | null>(null);

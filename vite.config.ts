@@ -1,4 +1,4 @@
-import { defineConfig, type PluginOption } from 'vite';
+import { defineConfig, loadEnv, type PluginOption } from 'vite';
 import { fileURLToPath, URL } from 'node:url';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
@@ -19,11 +19,16 @@ import {
 const analyze = process.env.ANALYZE === '1';
 
 // Déployé sur GitHub Pages : https://mister-guiiug.github.io/mister-qowa/
-export default defineConfig(({ command }) => {
+export default defineConfig(({ command, mode }) => {
   // VITE_BASE_PATH d'abord : la CI Lighthouse du socle sert dist/ à la racine
   // (sinon NO_FCP, les assets partent chercher /mister-qowa/…).
   const base =
     process.env.VITE_BASE_PATH ?? (command === 'build' ? '/mister-qowa/' : '/');
+  // App Check passe par reCAPTCHA Enterprise. Ses hôtes ne s'ouvrent qu'avec la
+  // clé : sans elle, la politique reste fermée à Google.
+  const recaptcha = Boolean(
+    loadEnv(mode, process.cwd(), 'VITE_').VITE_FIREBASE_APPCHECK_KEY
+  );
   return {
     base,
     resolve: {
@@ -76,7 +81,20 @@ export default defineConfig(({ command }) => {
           'wss://*.firebasedatabase.app',
           'https://*.cloudfunctions.net',
           'https://api.anthropic.com',
+          ...(recaptcha ? ['https://www.google.com/recaptcha/'] : []),
         ],
+        ...(recaptcha
+          ? {
+              scriptSrc: [
+                'https://www.google.com/recaptcha/',
+                'https://www.gstatic.com/recaptcha/',
+              ],
+              frameSrc: [
+                'https://www.google.com/recaptcha/',
+                'https://recaptcha.google.com/recaptcha/',
+              ],
+            }
+          : {}),
         styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
         fontSrc: ["'self'", 'data:', 'https://fonts.gstatic.com'],
       }),

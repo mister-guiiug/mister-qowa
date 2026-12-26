@@ -26,6 +26,9 @@ export const de = {
     'Interaktive Echtzeit-Quizze. Antworte schnell, klettere in der Rangliste.',
   'home.resume': 'Spiel fortsetzen',
   'home.quit': 'Dieses Spiel verlassen',
+  'home.closeTitle': 'Spiel beenden?',
+  'home.closeMsg': 'Du bist der Host: Es endet für alle Spieler.',
+  'home.closeConfirm': 'Spiel beenden',
   'home.host': 'Quiz hosten',
   'home.join': 'Einem Spiel beitreten',
   'home.solo': 'Solo spielen',
@@ -86,9 +89,29 @@ export const de = {
   'create.launch': 'Starten',
   'create.editAria': 'Bearbeiten',
   'create.duplicateAria': 'Duplizieren',
+  'create.copyTitle': v => `${v.title} (Kopie)`,
   'create.exportAria': 'Exportieren',
   'create.deleteAria': 'Löschen',
   'create.demoQuizzes': 'Demo-Quizze',
+  'backup.title': 'Meine Quizze online sichern',
+  'backup.titleOn': 'Quizze online gesichert',
+  'backup.intro':
+    'Deine Quizze sind nur auf diesem Gerät. Mit einer verschlüsselten Online-Kopie und einem Code findest du sie anderswo wieder.',
+  'backup.start': 'Online sichern',
+  'backup.keepCode':
+    'Notiere diesen Code woanders: Ohne ihn kann niemand deine Quizze zurückholen, auch wir nicht. Wer ihn hat, kann sie lesen. Die Kopie folgt deinen Änderungen.',
+  'backup.copy': 'Code kopieren',
+  'backup.copied': 'Code kopiert.',
+  'backup.codeLabel': 'Wiederherstellungscode',
+  'backup.restore': 'Quizze zurückholen',
+  'backup.restored': v =>
+    Number(v.n) === 0
+      ? 'Du hattest schon alle diese Quizze.'
+      : `Zurückgeholte Quizze: ${v.n}.`,
+  'backup.delete': 'Online-Kopie löschen',
+  'backup.deleteTitle': 'Online-Kopie löschen?',
+  'backup.deleteMsg':
+    'Der Code funktioniert dann nicht mehr. Die Quizze bleiben auf diesem Gerät.',
   'create.copyToMineAria': 'Zum Bearbeiten in meine Quizze kopieren',
   'create.creating': 'Spiel wird erstellt…',
   'create.deleteTitle': v => `„${v.title}“ löschen?`,
@@ -131,6 +154,10 @@ export const de = {
   'qe.correctHint': 'Markiere den grünen Kreis neben der richtigen Antwort.',
   'qe.true': 'Wahr',
   'qe.false': 'Falsch',
+  'team.red': 'Rot',
+  'team.blue': 'Blau',
+  'team.yellow': 'Gelb',
+  'team.green': 'Grün',
   'qe.acceptedAnswerN': v => `Akzeptierte Antwort ${v.n}`,
   'qe.remove': 'Entfernen',
   'qe.addAcceptedAnswer': 'Weitere akzeptierte Antwort',
@@ -195,6 +222,10 @@ export const de = {
   // Spieler (Play)
   'play.kicked': 'Du wurdest entfernt',
   'play.kickedMsg': 'Der Host hat dich aus diesem Spiel entfernt.',
+  'play.hostAway':
+    'Der Host ist weg. Das Spiel geht weiter, sobald er zurück ist.',
+  'play.closed': 'Spiel beendet',
+  'play.closedMsg': 'Der Host hat den Raum geschlossen.',
   'play.welcome': v => `Willkommen ${v.pseudo}!`,
   'play.waiting': 'Warte auf den Start durch den Host…',
   'play.pauseBadge': '⏸ Pause',
@@ -228,6 +259,11 @@ export const de = {
   'host.resultTitle': 'Mister-Qowa-Ergebnisse',
   'host.playersConnected': v => `${v.n} Spieler verbunden`,
   'host.kickAria': v => `${v.pseudo} entfernen`,
+  'host.playersPanel': v => `Spieler (${v.n}) und Beitrittscode`,
+  'host.kickTitle': v => `${v.pseudo} entfernen?`,
+  'host.kickMsg':
+    'Die Punkte werden gelöscht und eine Rückkehr in dieses Spiel ist nicht möglich.',
+  'host.kickConfirm': 'Entfernen',
   'host.invite': 'Einladen',
   'host.projectScreen': 'Projizierter Bildschirm',
   'host.screenBlocked':
@@ -246,6 +282,9 @@ export const de = {
   'host.inPlaySuffix': v => ` · 💀 ${v.n} im Spiel`,
   'host.leaderboardTitle': 'Rangliste',
   'host.survivorsLine': v => `💀 ${v.n} Spieler noch im Spiel`,
+  'host.freeAnswers': 'Antworten der Spieler',
+  'host.accept': 'Annehmen',
+  'host.acceptAria': v => `„${v.answer}“ annehmen`,
   'host.nextQuestion': 'Nächste Frage',
   'host.endPodium': 'Beenden & Podium',
   'host.podiumTitle': 'Podium 🎉',
@@ -320,6 +359,7 @@ export const de = {
   // Reaktionen / Sonstiges
   'reactions.sendAria': v => `Reaktion ${v.emoji} senden`,
   'countdown.aria': v => `${v.n} Sekunden übrig`,
+  'countdown.ready': 'Bereit?',
   'connection.offline': 'Offline — verbinde neu…',
   'guard.offline':
     'Offline nicht verfügbar — dafür braucht es eine Verbindung.',
@@ -344,8 +384,15 @@ export const de = {
   'err.noMoreQuestions': 'Keine weiteren Fragen.',
   'err.pinInvalid': 'Ungültiger PIN.',
   'err.gameStarted': 'Das Spiel hat bereits begonnen.',
+  'err.gameOver': 'Dieses Spiel ist beendet.',
+  'err.pseudoTaken': 'Dieser Spitzname ist vergeben, wähle einen anderen.',
   'err.youAreBanned': 'Du wurdest aus diesem Spiel entfernt.',
   'err.gameFull': 'Spiel voll.',
+  'err.backupCode': 'Dieser Code ist unvollständig oder enthält einen Fehler.',
+  'err.backupNotFound': 'Keine Sicherung zu diesem Code.',
+  'err.backupUnreadable': 'Diese Sicherung ist nicht lesbar.',
+  'err.backupTooBig':
+    'Zu viele Quizze für eine Online-Sicherung. Exportiere sie als Dateien.',
   'err.pickImage': 'Wähle ein Bild.',
   'err.imageTooHeavy': 'Bild auch komprimiert zu groß (max. 3 MB).',
   'err.fileUnreadable': 'Datei unlesbar (ungültiges JSON).',

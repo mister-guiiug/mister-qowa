@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { GESTES, trackEvent } from '@mister-guiiug/dev-pwa-config/analytics';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Screen, BackButton, Button } from '../lib/ui';
-import { lookupSession, joinSession } from '../firebase/api';
+import { closeSession, lookupSession, joinSession } from '../firebase/api';
 import { useGameStore } from '../store/gameStore';
 import { useProfile } from '../store/profileStore';
 import { PIN_LENGTH, MAX_PSEUDO_LEN } from '@shared/gameState';
@@ -11,6 +11,7 @@ import type { Team } from '@shared/teams';
 import { normalizeCode } from '@mister-guiiug/dev-pwa-config/pairing';
 import { useNetworkGuard } from '../hooks/useNetworkGuard';
 import { useErr, useT } from '../i18n';
+import { teamName } from '../lib/labels';
 
 /** Saisie ou deep-link `?pin=` → chiffres seuls, bornés à PIN_LENGTH. */
 const toPin = (raw: string) =>
@@ -46,6 +47,10 @@ export function Join() {
         teamId,
         avatar
       );
+      // Un hôte qui rejoint une autre partie abandonne la sienne : on la ferme.
+      const last = useGameStore.getState();
+      if (last.role === 'host' && last.sessionId)
+        closeSession(last.sessionId, last.pin).catch(() => undefined);
       setPlayer({ sessionId, pin, player });
       setIdentity(pseudo.trim(), avatar); // mémorise pour la prochaine fois
       /*
@@ -96,17 +101,17 @@ export function Join() {
       {teams ? (
         <div className="mt-6 flex flex-col gap-3">
           <p className="text-white/60">{t('join.pickTeam', { pseudo })}</p>
-          {teams.map(t => (
+          {teams.map(team => (
             <button
-              key={t.id}
+              key={team.id}
               type="button"
               disabled={busy}
               {...guard.disabledProps}
-              onClick={guard.wrap(() => void go(t.id))}
+              onClick={guard.wrap(() => void go(team.id))}
               className="rounded-2xl px-4 py-3 text-left text-lg font-bold text-white shadow-lg transition active:scale-[.98] disabled:opacity-60 aria-disabled:opacity-60"
-              style={{ background: t.color }}
+              style={{ background: team.color }}
             >
-              {t.name}
+              {teamName(team.id, team.name, t)}
             </button>
           ))}
           {error ? (

@@ -28,7 +28,7 @@ import {
 import type { DraftQuestion, DraftQuiz } from '../lib/quizDraft';
 import { saveDraft } from '../lib/draft';
 import { useNetworkGuard } from '../hooks/useNetworkGuard';
-import { useErr, useT, type Key } from '../i18n';
+import { LANGS, useErr, useLang, useT, type Key, type Lang } from '../i18n';
 
 const field =
   'min-w-0 rounded-2xl bg-white/10 px-4 py-3 text-base outline-none ring-1 ring-white/15 focus:ring-brand';
@@ -45,10 +45,17 @@ const DIFF_KEY: Record<Difficulty, Key> = {
 };
 /** Valeur de liste « autre modèle » : jamais enregistrée ni envoyée. */
 const MANUAL = '__manual__';
-const LANGUAGES = ['français', 'anglais', 'espagnol', 'allemand', 'italien'];
+/** Langue du quiz : le nom envoyé à l'IA, dont l'invite est en français. */
+const LANGUAGES: Record<Lang, string> = {
+  fr: 'français',
+  en: 'anglais',
+  es: 'espagnol',
+  de: 'allemand',
+  it: 'italien',
+};
 
-function correctLabel(q: DraftQuestion): string {
-  if (q.type === 'true_false') return q.correct ? 'Vrai' : 'Faux';
+function correctLabel(q: DraftQuestion, t: (key: Key) => string): string {
+  if (q.type === 'true_false') return t(q.correct ? 'qe.true' : 'qe.false');
   if (q.type === 'multiple_choice')
     return q.options.find(o => o.id === q.correctOptionId)?.label ?? '—';
   return '—';
@@ -56,6 +63,8 @@ function correctLabel(q: DraftQuestion): string {
 
 export function AiGenerate() {
   const t = useT();
+  const lang = useLang(s => s.lang);
+  const languageNames = new Intl.DisplayNames([lang], { type: 'language' });
   const err = useErr();
   const nav = useNavigate();
   const provider = useAiSettings(s => s.provider);
@@ -87,7 +96,7 @@ export function AiGenerate() {
   const [sourceText, setSourceText] = useState('');
   const [count, setCount] = useState(5);
   const [difficulty, setDifficulty] = useState<Difficulty>('moyen');
-  const [language, setLanguage] = useState('français');
+  const [language, setLanguage] = useState(LANGUAGES[lang]);
   const [busy, setBusy] = useState(false);
   const [regenIndex, setRegenIndex] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -207,7 +216,7 @@ export function AiGenerate() {
                 </Button>
               </div>
               <p className="inline-flex items-center gap-1 text-sm text-answer-green">
-                <Check className="size-4" /> {correctLabel(q)}
+                <Check className="size-4" /> {correctLabel(q, t)}
               </p>
             </Card>
           ))}
@@ -297,9 +306,13 @@ export function AiGenerate() {
               aria-label={t('ai.language')}
               className={`${field} capitalize`}
             >
-              {LANGUAGES.map(l => (
-                <option key={l} value={l} className="bg-[#1a1230] capitalize">
-                  {l}
+              {LANGS.map(({ code }) => (
+                <option
+                  key={code}
+                  value={LANGUAGES[code]}
+                  className="bg-[#1a1230] capitalize"
+                >
+                  {languageNames.of(code)}
                 </option>
               ))}
             </select>

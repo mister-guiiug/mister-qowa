@@ -14,11 +14,12 @@ import {
   Clock,
   FileText,
 } from 'lucide-react';
+import { OnlineBackup } from '../components/OnlineBackup';
 import { Screen, BackButton, Button, Card, Spinner } from '../lib/ui';
 import { ConfirmDialog } from '@mister-guiiug/dev-pwa-config/react/confirm-dialog';
 import { DEMO_QUIZZES } from '@shared/seed';
 import type { Quiz } from '@shared/contracts';
-import { createSession } from '../firebase/api';
+import { closeSession, createSession } from '../firebase/api';
 import { useGameStore } from '../store/gameStore';
 import { useQuizLibrary } from '../store/quizStore';
 import {
@@ -66,6 +67,10 @@ export function Create() {
     setBusy(quiz.id);
     setError(null);
     try {
+      // Une salle à la fois : la précédente resterait ouverte, son code occupé.
+      const last = useGameStore.getState();
+      if (last.role === 'host' && last.sessionId)
+        closeSession(last.sessionId, last.pin).catch(() => undefined);
       const { sessionId, pin } = await createSession(
         quiz,
         teamMode ? makeTeams(teamCount) : undefined,
@@ -260,7 +265,14 @@ export function Create() {
                   </Button>
                   <Button
                     variant="ghost"
-                    onClick={() => upsert(duplicateQuiz(q))}
+                    onClick={() =>
+                      upsert(
+                        duplicateQuiz(
+                          q,
+                          t('create.copyTitle', { title: q.title })
+                        )
+                      )
+                    }
                     aria-label={t('create.duplicateAria')}
                     className="flex-1 sm:flex-none"
                   >
@@ -289,6 +301,8 @@ export function Create() {
         </section>
       ) : null}
 
+      <OnlineBackup />
+
       <section className="mt-6">
         <h2 className="mb-2 text-sm uppercase tracking-widest text-white/60">
           {t('create.demoQuizzes')}
@@ -309,7 +323,14 @@ export function Create() {
               <div className="flex shrink-0 gap-2">
                 <Button
                   variant="ghost"
-                  onClick={() => upsert(duplicateQuiz(q))}
+                  onClick={() =>
+                    upsert(
+                      duplicateQuiz(
+                        q,
+                        t('create.copyTitle', { title: q.title })
+                      )
+                    )
+                  }
                   aria-label={t('create.copyToMineAria')}
                 >
                   <Copy className="size-4" />

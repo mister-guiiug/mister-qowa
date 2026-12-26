@@ -27,6 +27,9 @@ export const es = {
     'Cuestionarios interactivos en tiempo real. Responde rápido, sube en la clasificación.',
   'home.resume': 'Reanudar la partida',
   'home.quit': 'Salir de esta partida',
+  'home.closeTitle': '¿Cerrar la partida?',
+  'home.closeMsg': 'Eres el anfitrión: terminará para todos los jugadores.',
+  'home.closeConfirm': 'Cerrar la partida',
   'home.host': 'Crear un cuestionario',
   'home.join': 'Unirse a una partida',
   'home.solo': 'Jugar en solitario',
@@ -87,9 +90,29 @@ export const es = {
   'create.launch': 'Iniciar',
   'create.editAria': 'Editar',
   'create.duplicateAria': 'Duplicar',
+  'create.copyTitle': v => `${v.title} (copia)`,
   'create.exportAria': 'Exportar',
   'create.deleteAria': 'Eliminar',
   'create.demoQuizzes': 'Cuestionarios de demostración',
+  'backup.title': 'Guardar mis cuestionarios en línea',
+  'backup.titleOn': 'Cuestionarios guardados en línea',
+  'backup.intro':
+    'Tus cuestionarios solo están en este dispositivo. Una copia cifrada en línea te permite recuperarlos en otro sitio con un código.',
+  'backup.start': 'Guardar en línea',
+  'backup.keepCode':
+    'Anota este código en otro sitio: sin él nadie puede recuperar tus cuestionarios, ni siquiera nosotros. Quien lo tenga puede leerlos. La copia sigue tus cambios.',
+  'backup.copy': 'Copiar el código',
+  'backup.copied': 'Código copiado.',
+  'backup.codeLabel': 'Código de recuperación',
+  'backup.restore': 'Recuperar cuestionarios',
+  'backup.restored': v =>
+    Number(v.n) === 0
+      ? 'Ya tenías todos estos cuestionarios.'
+      : `Cuestionarios recuperados: ${v.n}.`,
+  'backup.delete': 'Eliminar la copia en línea',
+  'backup.deleteTitle': '¿Eliminar la copia en línea?',
+  'backup.deleteMsg':
+    'El código dejará de funcionar. Los cuestionarios se quedan en este dispositivo.',
   'create.copyToMineAria': 'Copiar a mis cuestionarios para editar',
   'create.creating': 'Creando la partida…',
   'create.deleteTitle': v => `¿Eliminar «${v.title}»?`,
@@ -131,6 +154,10 @@ export const es = {
   'qe.correctHint': 'Marca el círculo verde junto a la respuesta correcta.',
   'qe.true': 'Verdadero',
   'qe.false': 'Falso',
+  'team.red': 'Rojo',
+  'team.blue': 'Azul',
+  'team.yellow': 'Amarillo',
+  'team.green': 'Verde',
   'qe.acceptedAnswerN': v => `Respuesta aceptada ${v.n}`,
   'qe.remove': 'Quitar',
   'qe.addAcceptedAnswer': 'Otra respuesta aceptada',
@@ -194,6 +221,9 @@ export const es = {
   // jugador (Play)
   'play.kicked': 'Te han expulsado',
   'play.kickedMsg': 'El anfitrión te ha expulsado de esta partida.',
+  'play.hostAway': 'El anfitrión no está. La partida seguirá cuando vuelva.',
+  'play.closed': 'Partida terminada',
+  'play.closedMsg': 'El anfitrión ha cerrado la sala.',
   'play.welcome': v => `¡Bienvenido ${v.pseudo}!`,
   'play.waiting': 'Esperando a que el anfitrión empiece…',
   'play.pauseBadge': '⏸ Pausa',
@@ -228,6 +258,10 @@ export const es = {
   'host.playersConnected': v =>
     `${v.n} jugador${cons(Number(v.n))} conectado${s(Number(v.n))}`,
   'host.kickAria': v => `Expulsar a ${v.pseudo}`,
+  'host.playersPanel': v => `Jugadores (${v.n}) y código de acceso`,
+  'host.kickTitle': v => `¿Expulsar a ${v.pseudo}?`,
+  'host.kickMsg': 'Se borra su puntuación y no podrá volver a esta partida.',
+  'host.kickConfirm': 'Expulsar',
   'host.invite': 'Invitar',
   'host.projectScreen': 'Pantalla proyectada',
   'host.screenBlocked':
@@ -247,6 +281,9 @@ export const es = {
   'host.leaderboardTitle': 'Clasificación',
   'host.survivorsLine': v =>
     `💀 ${v.n} jugador${cons(Number(v.n))} sigue${s(Number(v.n))} en juego`,
+  'host.freeAnswers': 'Respuestas de los jugadores',
+  'host.accept': 'Aceptar',
+  'host.acceptAria': v => `Aceptar «${v.answer}»`,
   'host.nextQuestion': 'Siguiente pregunta',
   'host.endPodium': 'Terminar y podio',
   'host.podiumTitle': 'Podio 🎉',
@@ -322,6 +359,7 @@ export const es = {
   // reacciones / varios
   'reactions.sendAria': v => `Enviar la reacción ${v.emoji}`,
   'countdown.aria': v => `${v.n} segundos restantes`,
+  'countdown.ready': '¿Listos?',
   'connection.offline': 'Sin conexión — reconectando…',
   'guard.offline': 'No disponible sin conexión — esto necesita red.',
   'pin.label': 'Código PIN',
@@ -345,8 +383,15 @@ export const es = {
   'err.noMoreQuestions': 'No hay más preguntas.',
   'err.pinInvalid': 'PIN no válido.',
   'err.gameStarted': 'La partida ya ha empezado.',
+  'err.gameOver': 'Esta partida ha terminado.',
+  'err.pseudoTaken': 'Ese apodo ya está en uso, elige otro.',
   'err.youAreBanned': 'Te han expulsado de esta partida.',
   'err.gameFull': 'Partida completa.',
+  'err.backupCode': 'Este código está incompleto o contiene un error.',
+  'err.backupNotFound': 'No hay copia para este código.',
+  'err.backupUnreadable': 'Esta copia no se puede leer.',
+  'err.backupTooBig':
+    'Demasiados cuestionarios para una copia en línea. Expórtalos como archivos.',
   'err.pickImage': 'Elige una imagen.',
   'err.imageTooHeavy':
     'Imagen demasiado pesada incluso comprimida (máx. 3 MB).',

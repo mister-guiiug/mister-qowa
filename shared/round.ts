@@ -6,6 +6,7 @@
  */
 import type { Player, Question, Score, PlayerReveal } from './contracts';
 import { isCorrect, correctChoiceOf, basePointsOf } from './game';
+import { normalizeFreeText } from './normalize';
 import { computeScore } from './scoring';
 import { LEADERBOARD_TOP } from './gameState';
 
@@ -67,10 +68,70 @@ export function scoreRound(
       streak: correct ? prev.streak + 1 : 0,
     };
     scores[pid] = newScore;
-    reveals[pid] = { correct, awarded, responseTimeMs, total: newScore.total };
+    reveals[pid] = {
+      correct,
+      awarded,
+      responseTimeMs,
+      total: newScore.total,
+      streakBefore: prev.streak,
+    };
   }
 
   return { scores, reveals, correctChoice: correctChoiceOf(q) };
+}
+
+/**
+ * L'hôte accepte après coup une réponse comptée fausse : le joueur reçoit ce
+ * qu'il aurait eu sur le moment, et revient en course s'il avait été éliminé.
+ */
+export function acceptLate(
+  q: Question,
+  reveal: PlayerReveal,
+  score: Score,
+  streakBonusPct: number
+): { score: Score; reveal: PlayerReveal } {
+  const streakBefore = reveal.streakBefore ?? 0;
+  const awarded = computeScore({
+    correct: true,
+    responseTimeMs: reveal.responseTimeMs,
+    timeLimitMs: q.timeLimitMs,
+    basePoints: basePointsOf(q),
+    streakBefore,
+    streakBonusPct,
+  });
+  const total = score.total + awarded;
+  return {
+    score: { total, streak: streakBefore + 1 },
+    reveal: { ...reveal, correct: true, awarded, total },
+  };
+}
+
+export interface FreeAnswerGroup {
+  /** Tel que tapé la première fois. */
+  text: string;
+  count: number;
+  correct: boolean;
+}
+
+/** Réponses libres regroupées (casse et accents ignorés), les fréquentes d'abord. */
+export function groupFreeAnswers(
+  q: Question,
+  answers: string[]
+): FreeAnswerGroup[] {
+  const groups = new Map<string, FreeAnswerGroup>();
+  const exact = q.type === 'free_text' && q.caseSensitive;
+  for (const text of answers) {
+    const key = normalizeFreeText(text, exact);
+    const group = groups.get(key);
+    if (group) group.count += 1;
+    else
+      groups.set(key, {
+        text: text.trim(),
+        count: 1,
+        correct: isCorrect(q, text),
+      });
+  }
+  return [...groups.values()].sort((a, b) => b.count - a.count);
 }
 
 /**

@@ -23,6 +23,9 @@ export const fr = {
     'Quiz interactifs en temps réel. Réponds vite, grimpe au classement.',
   'home.resume': 'Reprendre la partie',
   'home.quit': 'Quitter cette partie',
+  'home.closeTitle': 'Fermer la partie ?',
+  'home.closeMsg': 'Tu en es l’hôte : elle s’arrêtera pour tous les joueurs.',
+  'home.closeConfirm': 'Fermer la partie',
   'home.host': 'Héberger un quiz',
   'home.join': 'Rejoindre une partie',
   'home.solo': 'Jouer en solo',
@@ -83,9 +86,29 @@ export const fr = {
   'create.launch': 'Lancer',
   'create.editAria': 'Modifier',
   'create.duplicateAria': 'Dupliquer',
+  'create.copyTitle': v => `${v.title} (copie)`,
   'create.exportAria': 'Exporter',
   'create.deleteAria': 'Supprimer',
   'create.demoQuizzes': 'Quiz de démo',
+  'backup.title': 'Sauvegarder mes quiz en ligne',
+  'backup.titleOn': 'Quiz sauvegardés en ligne',
+  'backup.intro':
+    'Tes quiz ne sont que sur cet appareil. Une copie chiffrée en ligne te permet de les retrouver ailleurs, avec un code.',
+  'backup.start': 'Sauvegarder en ligne',
+  'backup.keepCode':
+    'Note ce code ailleurs : sans lui, personne ne peut récupérer tes quiz, pas même nous. Qui le possède peut les lire. La copie suit tes modifications.',
+  'backup.copy': 'Copier le code',
+  'backup.copied': 'Code copié.',
+  'backup.codeLabel': 'Code de récupération',
+  'backup.restore': 'Récupérer des quiz',
+  'backup.restored': v =>
+    Number(v.n) === 0
+      ? 'Tu avais déjà tous ces quiz.'
+      : `Quiz récupérés : ${v.n}.`,
+  'backup.delete': 'Supprimer la copie en ligne',
+  'backup.deleteTitle': 'Supprimer la copie en ligne ?',
+  'backup.deleteMsg':
+    'Le code ne marchera plus. Les quiz restent sur cet appareil.',
   'create.copyToMineAria': 'Copier dans mes quiz pour l’éditer',
   'create.creating': 'Création de la partie…',
   'create.deleteTitle': v => `Supprimer « ${v.title} » ?`,
@@ -128,6 +151,10 @@ export const fr = {
   'qe.correctHint': 'Coche le rond vert à gauche de la bonne réponse.',
   'qe.true': 'Vrai',
   'qe.false': 'Faux',
+  'team.red': 'Rouge',
+  'team.blue': 'Bleu',
+  'team.yellow': 'Jaune',
+  'team.green': 'Vert',
   'qe.acceptedAnswerN': v => `Réponse acceptée ${v.n}`,
   'qe.remove': 'Retirer',
   'qe.addAcceptedAnswer': 'Autre réponse acceptée',
@@ -191,6 +218,9 @@ export const fr = {
   // joueur (Play)
   'play.kicked': 'Tu as été retiré',
   'play.kickedMsg': 'L’hôte t’a exclu de cette partie.',
+  'play.hostAway': 'L’hôte n’est plus là. La partie reprendra à son retour.',
+  'play.closed': 'Partie terminée',
+  'play.closedMsg': 'L’hôte a fermé la salle.',
   'play.welcome': v => `Bienvenue ${v.pseudo} !`,
   'play.waiting': 'En attente du lancement par l’hôte…',
   'play.pauseBadge': '⏸ Pause',
@@ -225,6 +255,11 @@ export const fr = {
   'host.playersConnected': v =>
     `${v.n} joueur${frPlural(Number(v.n))} connecté${frPlural(Number(v.n))}`,
   'host.kickAria': v => `Exclure ${v.pseudo}`,
+  'host.playersPanel': v => `Joueurs (${v.n}) et code d’entrée`,
+  'host.kickTitle': v => `Exclure ${v.pseudo} ?`,
+  'host.kickMsg':
+    'Son score est effacé et il ne pourra plus revenir dans cette partie.',
+  'host.kickConfirm': 'Exclure',
   'host.invite': 'Inviter',
   'host.projectScreen': 'Écran projeté',
   'host.screenBlocked':
@@ -246,6 +281,9 @@ export const fr = {
   'leaderboard.eliminated': 'Éliminé',
   'host.survivorsLine': v =>
     `💀 ${v.n} joueur${frPlural(Number(v.n))} encore en lice`,
+  'host.freeAnswers': 'Réponses des joueurs',
+  'host.accept': 'Accepter',
+  'host.acceptAria': v => `Accepter « ${v.answer} »`,
   'host.nextQuestion': 'Question suivante',
   'host.endPodium': 'Terminer & podium',
   'host.podiumTitle': 'Podium 🎉',
@@ -322,6 +360,7 @@ export const fr = {
   // réactions / divers composants
   'reactions.sendAria': v => `Envoyer la réaction ${v.emoji}`,
   'countdown.aria': v => `${v.n} secondes restantes`,
+  'countdown.ready': 'Prêts ?',
   'connection.offline': 'Hors ligne — reconnexion…',
   'guard.offline': 'Indisponible hors ligne — il faut du réseau pour ça.',
   'pin.label': 'Code PIN',
@@ -344,8 +383,15 @@ export const fr = {
   'err.noMoreQuestions': 'Plus de questions.',
   'err.pinInvalid': 'PIN invalide.',
   'err.gameStarted': 'La partie a déjà commencé.',
+  'err.gameOver': 'Cette partie est terminée.',
+  'err.pseudoTaken': 'Ce pseudo est déjà pris, choisis-en un autre.',
   'err.youAreBanned': 'Tu as été retiré de cette partie.',
   'err.gameFull': 'Partie complète.',
+  'err.backupCode': 'Ce code n’est pas complet ou contient une erreur.',
+  'err.backupNotFound': 'Aucune sauvegarde pour ce code.',
+  'err.backupUnreadable': 'Cette sauvegarde est illisible.',
+  'err.backupTooBig':
+    'Trop de quiz pour une sauvegarde en ligne. Exporte-les en fichier.',
   // médias / import
   'err.pickImage': 'Choisis une image.',
   'err.imageTooHeavy': 'Image trop lourde même compressée (max 3 Mo).',
