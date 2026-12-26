@@ -27,11 +27,11 @@ export function findDuplicate(quiz: Quiz, library: Quiz[]): Quiz | undefined {
   return library.find(q => quizContentKey(q) === key);
 }
 
-export function duplicateQuiz(quiz: Quiz): Quiz {
+export function duplicateQuiz(quiz: Quiz, title: string): Quiz {
   return {
     ...quiz,
     id: crypto.randomUUID(),
-    title: `${quiz.title} (copie)`,
+    title: title.slice(0, 120),
     createdAt: Date.now(),
   };
 }

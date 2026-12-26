@@ -11,6 +11,7 @@ import type { Team } from '@shared/teams';
 import { normalizeCode } from '@mister-guiiug/dev-pwa-config/pairing';
 import { useNetworkGuard } from '../hooks/useNetworkGuard';
 import { useErr, useT } from '../i18n';
+import { teamName } from '../lib/labels';
 
 /** Saisie ou deep-link `?pin=` → chiffres seuls, bornés à PIN_LENGTH. */
 const toPin = (raw: string) =>
@@ -100,17 +101,17 @@ export function Join() {
       {teams ? (
         <div className="mt-6 flex flex-col gap-3">
           <p className="text-white/60">{t('join.pickTeam', { pseudo })}</p>
-          {teams.map(t => (
+          {teams.map(team => (
             <button
-              key={t.id}
+              key={team.id}
               type="button"
               disabled={busy}
               {...guard.disabledProps}
-              onClick={guard.wrap(() => void go(t.id))}
+              onClick={guard.wrap(() => void go(team.id))}
               className="rounded-2xl px-4 py-3 text-left text-lg font-bold text-white shadow-lg transition active:scale-[.98] disabled:opacity-60 aria-disabled:opacity-60"
-              style={{ background: t.color }}
+              style={{ background: team.color }}
             >
-              {t.name}
+              {teamName(team.id, team.name, t)}
             </button>
           ))}
           {error ? (

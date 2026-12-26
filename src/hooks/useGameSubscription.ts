@@ -3,7 +3,7 @@
  * son score, son reveal et le top du leaderboard — JAMAIS l'arbre complet
  * (`players` à 1000 entrées). L'arbre joueurs est réservé au host.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { onValue, onChildAdded, onChildChanged, ref } from 'firebase/database';
 import { getDb } from '../firebase/app';
 import {
@@ -30,6 +30,8 @@ import type {
   Player,
   PlayerReveal,
 } from '@shared/contracts';
+import { useT } from '../i18n';
+import { optionsIn } from '../lib/labels';
 import { reportError } from '../lib/report';
 
 /** Laisse le temps à la réinscription avant de croire à un vrai refus. */
@@ -118,6 +120,17 @@ function useHostAway(sessionId: string | null): boolean {
   return leftAt !== undefined && confirmed === leftAt;
 }
 
+/** La question en cours, « Vrai / Faux » traduits dans la langue de l'écran. */
+function useCurrentQuestion(
+  sessionId: string | null
+): PublicQuestion | undefined {
+  const t = useT();
+  const raw = useRtdbValue<PublicQuestion>(
+    sessionId ? currentPath(sessionId) : null
+  );
+  return useMemo(() => raw && optionsIn(raw, t), [raw, t]);
+}
+
 export function usePlayerView(
   sessionId: string | null,
   uid: string | null,
@@ -126,9 +139,7 @@ export function usePlayerView(
   const state = useRtdbValue<GameState>(
     sessionId ? statePath(sessionId) : null
   );
-  const current = useRtdbValue<PublicQuestion>(
-    sessionId ? currentPath(sessionId) : null
-  );
+  const current = useCurrentQuestion(sessionId);
   const score = useRtdbValue<Score>(
     sessionId && uid ? scorePath(sessionId, uid) : null,
     inscription
@@ -191,9 +202,7 @@ export function useHostView(sessionId: string | null): HostView {
   const state = useRtdbValue<GameState>(
     sessionId ? statePath(sessionId) : null
   );
-  const current = useRtdbValue<PublicQuestion>(
-    sessionId ? currentPath(sessionId) : null
-  );
+  const current = useCurrentQuestion(sessionId);
   const players = useRtdbValue<Record<string, Player>>(
     sessionId ? playersPath(sessionId) : null
   );

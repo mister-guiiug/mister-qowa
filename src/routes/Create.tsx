@@ -264,7 +264,14 @@ export function Create() {
                   </Button>
                   <Button
                     variant="ghost"
-                    onClick={() => upsert(duplicateQuiz(q))}
+                    onClick={() =>
+                      upsert(
+                        duplicateQuiz(
+                          q,
+                          t('create.copyTitle', { title: q.title })
+                        )
+                      )
+                    }
                     aria-label={t('create.duplicateAria')}
                     className="flex-1 sm:flex-none"
                   >
@@ -313,7 +320,14 @@ export function Create() {
               <div className="flex shrink-0 gap-2">
                 <Button
                   variant="ghost"
-                  onClick={() => upsert(duplicateQuiz(q))}
+                  onClick={() =>
+                    upsert(
+                      duplicateQuiz(
+                        q,
+                        t('create.copyTitle', { title: q.title })
+                      )
+                    )
+                  }
                   aria-label={t('create.copyToMineAria')}
                 >
                   <Copy className="size-4" />

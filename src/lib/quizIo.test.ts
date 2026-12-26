@@ -29,7 +29,7 @@ describe('quizContentKey / findDuplicate', () => {
   });
 
   it('détecte un duplicata dans la bibliothèque', () => {
-    const dup = duplicateQuiz(quiz); // nouveau id, titre « (copie) »
+    const dup = duplicateQuiz(quiz, 'Autre titre'); // nouvel id, nouveau titre
     expect(findDuplicate(quiz, [dup])).toBeUndefined(); // titre différent
     expect(findDuplicate({ ...quiz, id: 'z' }, [quiz])).toBe(quiz);
   });
