@@ -16,6 +16,15 @@ const requireAppCheck =
   import.meta.env.VITE_REQUIRE_APPCHECK === 'true';
 
 /**
+ * Peut-on envoyer une image ? Seulement si un bucket Storage est configuré.
+ * Firebase le réserve à l'offre payante : tant que le projet n'en a pas, la
+ * variable reste vide et l'éditeur ne propose pas l'ajout (docs/FIREBASE_SETUP.md §5).
+ */
+export function canUploadImages(): boolean {
+  return !!import.meta.env.VITE_FIREBASE_STORAGE_BUCKET;
+}
+
+/**
  * Configuration exploitable, évaluée AU RENDU (App.tsx) sans initialiser
  * Firebase : si App Check est requis mais que la clé manque, on refuse de
  * démarrer le jeu plutôt que de tourner sans protection anti-bot.

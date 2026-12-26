@@ -4,6 +4,7 @@ import { QUESTION_TYPES, type QuestionType } from '@shared/gameState';
 import type { DraftQuestion } from '../lib/quizDraft';
 import { blankOption, retypeQuestion } from '../lib/quizDraft';
 import { uploadQuestionImage } from '../lib/media';
+import { canUploadImages } from '../firebase/env';
 import { useNetworkGuard } from '../hooks/useNetworkGuard';
 import { useErr, useT, type Key } from '../i18n';
 
@@ -43,6 +44,7 @@ export function QuestionEditor({
   // Seul l'envoi d'image sort de l'appareil (Firebase Storage). Tout le reste de
   // l'éditeur est un brouillon local — il doit continuer sans un mot.
   const guard = useNetworkGuard();
+  const canUpload = canUploadImages();
 
   async function onPickImage(file: File | undefined) {
     if (!file) return;
@@ -118,7 +120,8 @@ export function QuestionEditor({
           className={field}
         />
 
-        {/* Image optionnelle */}
+        {/* Image optionnelle. Celle d'un quiz déjà illustré reste modifiable
+            même sans Storage : la décrire ou la retirer n'envoie rien. */}
         {q.mediaUrl ? (
           <div className="flex flex-col gap-2">
             <div className="flex items-center gap-3">
@@ -147,7 +150,7 @@ export function QuestionEditor({
             />
             <p className="text-xs text-white/60">{tr('qe.mediaAltHint')}</p>
           </div>
-        ) : (
+        ) : canUpload ? (
           <label
             {...guard.disabledProps}
             className="inline-flex min-h-11 w-fit cursor-pointer items-center gap-2 rounded-xl bg-white/10 px-3 text-sm hover:bg-white/15 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
@@ -165,8 +168,8 @@ export function QuestionEditor({
             <ImagePlus className="size-4" />{' '}
             {uploading ? tr('qe.uploading') : tr('qe.addImage')}
           </label>
-        )}
-        {guard.reason ? (
+        ) : null}
+        {canUpload && guard.reason ? (
           <p role="status" className="text-sm text-amber-200">
             {guard.reason}
           </p>
