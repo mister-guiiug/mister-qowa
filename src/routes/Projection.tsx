@@ -16,6 +16,7 @@ import {
 import { useAuthUid } from '../hooks/useAuthUid';
 import { useRtdbPresence, useServerOffset } from '../hooks/useServerTime';
 import { answerStyle } from '../components/answerStyles';
+import { GetReady } from '../components/GetReady';
 import { Countdown } from '../components/Countdown';
 import { JoinQr } from '../components/JoinQr';
 import { Leaderboard } from '../components/Leaderboard';
@@ -169,6 +170,13 @@ export function Projection() {
     );
 
   if (!current) return <Frame center>{null}</Frame>;
+
+  if (state === 'QUESTION_COUNTDOWN')
+    return (
+      <Frame>
+        <GetReady current={current} muted large />
+      </Frame>
+    );
 
   const header = (right: ReactNode) => (
     <div className="flex min-h-18 items-center justify-between text-2xl text-white/70">

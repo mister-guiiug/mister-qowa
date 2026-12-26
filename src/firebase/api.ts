@@ -154,6 +154,11 @@ export async function createSession(
   return { sessionId, pin };
 }
 
+/**
+ * Annonce une question : « 3, 2, 1 », le temps que chacun lève les yeux. Son
+ * texte n'est PAS encore publié : `current` est lisible par tous, et un joueur
+ * curieux prendrait de l'avance. `openQuestion` la pose ensuite.
+ */
 export async function nextQuestion(
   sessionId: string,
   quiz: Quiz,
@@ -169,6 +174,34 @@ export async function nextQuestion(
       // Question close ou sautée EN PAUSE : la suivante démarrerait bloquée.
       [`${metaPath(sessionId)}/paused`]: null,
       [`${metaPath(sessionId)}/pausedAt`]: null,
+      [currentPath(sessionId)]: {
+        questionId: q.id,
+        index,
+        total: quiz.questions.length,
+        type: q.type,
+        prompt: '',
+        timeLimitMs: q.timeLimitMs,
+        scored: q.type !== 'poll',
+        activatedAt: serverTimestamp(),
+      },
+      [statePath(sessionId)]: 'QUESTION_COUNTDOWN',
+    })
+  );
+}
+
+/** Pose la question annoncée par `nextQuestion` ; sans effet si elle l'est déjà. */
+export async function openQuestion(
+  sessionId: string,
+  quiz: Quiz,
+  index: number
+): Promise<void> {
+  const db = getDb();
+  const q = quiz.questions[index];
+  if (!q) return;
+  const state = (await get(ref(db, statePath(sessionId)))).val();
+  if (state !== 'QUESTION_COUNTDOWN') return;
+  await hostWrite('openQuestion', () =>
+    update(ref(db), {
       [currentPath(sessionId)]: {
         ...publicQuestionFields(q, index, quiz.questions.length),
         activatedAt: serverTimestamp(),

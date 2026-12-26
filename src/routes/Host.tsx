@@ -33,6 +33,7 @@ import { useGameStore } from '../store/gameStore';
 import { useQuizLibrary } from '../store/quizStore';
 import {
   nextQuestion,
+  openQuestion,
   closeQuestion,
   endGame,
   sendReaction,
@@ -56,11 +57,13 @@ import { shareInfoKey } from '../lib/shareFeedback';
 import { FloatingReactions, ReactionBar } from '../components/Reactions';
 import { TeamLeaderboard } from '../components/TeamLeaderboard';
 import { PinBadge } from '../components/PinBadge';
+import { GetReady } from '../components/GetReady';
 import { Countdown } from '../components/Countdown';
 import { TimerBar } from '../components/TimerBar';
 import { Leaderboard } from '../components/Leaderboard';
 import { Podium } from '../components/Podium';
 import { useNetworkGuard } from '../hooks/useNetworkGuard';
+import { COUNTDOWN_MS } from '@shared/gameState';
 import { useErr, useT } from '../i18n';
 
 /**
@@ -122,6 +125,32 @@ export function Host() {
   useWakeLock(!!state && state !== 'PODIUM');
 
   const allAnswered = everyoneAnswered(players, scores, stats.uids);
+
+  // « 3, 2, 1 » écoulés : la question est posée.
+  useEffect(() => {
+    if (state !== 'QUESTION_COUNTDOWN' || !current || !quiz || !sessionId)
+      return;
+    const ms = current.activatedAt + COUNTDOWN_MS - serverNow(offset);
+    const id = setTimeout(
+      () =>
+        openQuestion(sessionId, quiz, current.index).catch(e =>
+          setError(err(e))
+        ),
+      Math.min(COUNTDOWN_MS, Math.max(0, ms))
+    );
+    return () => clearTimeout(id);
+    // deps volontairement primitives, comme pour l'auto-clôture ci-dessous
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    state,
+    current?.questionId,
+    current?.activatedAt,
+    current?.index,
+    quiz,
+    sessionId,
+    offset,
+    setError,
+  ]);
 
   // Auto-clôture quand le compte à rebours atteint 0, ou dès que tout le monde a
   // répondu (closeQuestion est idempotent). UN SEUL minuteur pour les deux.
@@ -381,6 +410,10 @@ export function Host() {
             </Button>
           </div>
         </div>
+      ) : null}
+
+      {state === 'QUESTION_COUNTDOWN' && current ? (
+        <GetReady current={current} />
       ) : null}
 
       {state === 'QUESTION_ACTIVE' && current ? (

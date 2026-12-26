@@ -339,6 +339,7 @@ export const en = {
   // reactions / misc components
   'reactions.sendAria': v => `Send reaction ${v.emoji}`,
   'countdown.aria': v => `${v.n} seconds left`,
+  'countdown.ready': 'Ready?',
   'connection.offline': 'Offline — reconnecting…',
   'guard.offline': 'Unavailable offline — this needs a connection.',
   'pin.label': 'PIN code',

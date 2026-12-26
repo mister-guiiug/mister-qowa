@@ -19,6 +19,7 @@ import { submitAnswer, sendReaction, keepPlayerPresent } from '../firebase/api';
 import { FloatingReactions, ReactionBar } from '../components/Reactions';
 import { TeamLeaderboard } from '../components/TeamLeaderboard';
 import { AnswerGrid } from '../components/AnswerGrid';
+import { GetReady } from '../components/GetReady';
 import { Countdown } from '../components/Countdown';
 import { TimerBar } from '../components/TimerBar';
 import { Leaderboard } from '../components/Leaderboard';
@@ -251,6 +252,10 @@ export function Play() {
           </p>
           <p className="text-white/60">{t('play.waiting')}</p>
         </div>
+      ) : null}
+
+      {state === 'QUESTION_COUNTDOWN' && current ? (
+        <GetReady current={current} />
       ) : null}
 
       {state === 'QUESTION_ACTIVE' && current ? (

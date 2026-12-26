@@ -335,6 +335,7 @@ export const de = {
   // Reaktionen / Sonstiges
   'reactions.sendAria': v => `Reaktion ${v.emoji} senden`,
   'countdown.aria': v => `${v.n} Sekunden übrig`,
+  'countdown.ready': 'Bereit?',
   'connection.offline': 'Offline — verbinde neu…',
   'guard.offline':
     'Offline nicht verfügbar — dafür braucht es eine Verbindung.',

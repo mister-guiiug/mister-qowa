@@ -3,6 +3,9 @@ import { useServerOffset } from '../hooks/useServerTime';
 import { feedback } from '../lib/feedback';
 import { useT } from '../i18n';
 
+/** Secondes restantes annoncées aux lecteurs d'écran. */
+const ANNOUNCED = [10, 5];
+
 /** Compte à rebours basé sur l'instant serveur `endsAt` (ms epoch), horloge alignée. */
 export function Countdown({
   endsAt,
@@ -28,12 +31,17 @@ export function Countdown({
     if (!muted && remaining > 0 && remaining <= 3) feedback.tick();
   }, [remaining, muted]);
   return (
-    <div
-      className={`font-display tabular-nums ${className}`}
-      aria-live="polite"
-      aria-label={t('countdown.aria', { n: remaining })}
-    >
-      {remaining}
+    <div className={`font-display tabular-nums ${className}`}>
+      {/* Lisible à la demande, mais pas annoncé : une voix qui compte chaque
+          seconde couvre la question. Seuls deux repères sont dits. */}
+      <span role="timer" aria-label={t('countdown.aria', { n: remaining })}>
+        {remaining}
+      </span>
+      <span className="sr-only" aria-live="polite">
+        {ANNOUNCED.includes(remaining)
+          ? t('countdown.aria', { n: remaining })
+          : ''}
+      </span>
     </div>
   );
 }
