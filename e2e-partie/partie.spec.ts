@@ -798,12 +798,15 @@ test('les joueurs savent quand l’hôte s’absente, puis ferme la salle', asyn
   await rejoindre('Bob');
   const absent = alice.getByText(/L’hôte n’est plus là/);
 
+  // Coupé en plein « 3, 2, 1 » : la question attend son retour, sans se perdre.
   await bouton(hote, 'Démarrer la partie').click();
-  await expect(bouton(alice, 'Canberra')).toBeVisible();
+  await expect(alice.getByText('Prêts ?')).toBeVisible();
   await expect(absent).toBeHidden();
   await hote.context().setOffline(true);
   await expect(absent).toBeVisible();
+  await expect(bouton(alice, 'Canberra')).toBeHidden();
   await hote.context().setOffline(false);
+  await expect(bouton(alice, 'Canberra')).toBeVisible();
   await expect(absent).toBeHidden();
 
   // Il passe par l'accueil, et ferme de là.

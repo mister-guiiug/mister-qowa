@@ -130,6 +130,8 @@ export function Host() {
   useEffect(() => {
     if (state !== 'QUESTION_COUNTDOWN' || !current || !quiz || !sessionId)
       return;
+    // Coupé du réseau pendant le décompte : on la pose au retour.
+    if (!guard.allowed) return;
     const ms = current.activatedAt + COUNTDOWN_MS - serverNow(offset);
     const id = setTimeout(
       () =>
@@ -149,6 +151,7 @@ export function Host() {
     quiz,
     sessionId,
     offset,
+    guard.allowed,
     setError,
   ]);
 

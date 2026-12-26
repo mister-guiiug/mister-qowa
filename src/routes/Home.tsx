@@ -1,4 +1,4 @@
-import { useState, useTransition } from 'react';
+import { useState, useTransition, lazy, Suspense } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Zap,
@@ -17,8 +17,15 @@ import { LabelsProvider } from '@mister-guiiug/dev-pwa-config/react/labels';
 import { useGameStore } from '../store/gameStore';
 import { useProfile } from '../store/profileStore';
 import { BADGE_EMOJI } from '../lib/profile';
-import { ConfirmDialog } from '@mister-guiiug/dev-pwa-config/react/confirm-dialog';
 import { useLang, useT } from '../i18n';
+
+// À la demande : l'accueil est le seul écran du chargement initial, et seul un
+// hôte qui ferme sa salle voit ce dialogue.
+const ConfirmDialog = lazy(() =>
+  import('@mister-guiiug/dev-pwa-config/react/confirm-dialog').then(m => ({
+    default: m.ConfirmDialog,
+  }))
+);
 
 export function Home() {
   const t = useT();
@@ -135,16 +142,18 @@ export function Home() {
             {t('home.quit')}
           </button>
           {askClose ? (
-            <ConfirmDialog
-              open
-              title={t('home.closeTitle')}
-              message={t('home.closeMsg')}
-              confirmLabel={t('home.closeConfirm')}
-              cancelLabel={t('common.cancel')}
-              destructive
-              onConfirm={quit}
-              onCancel={() => setAskClose(false)}
-            />
+            <Suspense fallback={null}>
+              <ConfirmDialog
+                open
+                title={t('home.closeTitle')}
+                message={t('home.closeMsg')}
+                confirmLabel={t('home.closeConfirm')}
+                cancelLabel={t('common.cancel')}
+                destructive
+                onConfirm={quit}
+                onCancel={() => setAskClose(false)}
+              />
+            </Suspense>
           ) : null}
         </div>
       ) : null}
