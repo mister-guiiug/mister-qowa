@@ -20,10 +20,8 @@ import {
   connectDatabaseEmulator,
   type Database,
 } from 'firebase/database';
-import {
-  initializeAppCheck,
-  ReCaptchaEnterpriseProvider,
-} from 'firebase/app-check';
+import { initializeAppCheck } from 'firebase/app-check';
+import { PatientProvider } from './appCheckProvider';
 import { useEmulator } from './env';
 import { createLogger } from '@mister-guiiug/dev-pwa-config/logger';
 
@@ -62,7 +60,7 @@ function initAppCheck(application: FirebaseApp): void {
     return;
   }
   initializeAppCheck(application, {
-    provider: new ReCaptchaEnterpriseProvider(appCheckKey),
+    provider: new PatientProvider(appCheckKey),
     isTokenAutoRefreshEnabled: true,
   });
 }

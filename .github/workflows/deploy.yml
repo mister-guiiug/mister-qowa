@@ -14,17 +14,8 @@ permissions:
 jobs:
   deploy:
     uses: mister-guiiug/dev-pwa-config/.github/workflows/pwa-deploy.yml@v6
-    # PAS de `secrets: inherit` : le seul secret attendu est nommé, les autres
-    # restent dans ce dépôt.
-    secrets:
-      FIREBASE_SERVICE_ACCOUNT_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_KEY }}
     with:
       use-base-path: true
-      # Publication des Security Rules. Éteinte tant que la variable de dépôt
-      # FIREBASE_RULES_PROJECT est absente : allumée sans la clé, elle ferait
-      # échouer le déploiement (docs/FIREBASE_SETUP.md, § 5).
-      firebase-project: ${{ vars.FIREBASE_RULES_PROJECT }}
-      firebase-only: database,firestore:rules
       # LE SEUL INTERRUPTEUR DE LA MESURE D'AUDIENCE, ET IL EST ICI.
       #
       # `pwa-deploy.yml` n'injecte QUE ce que l'appelant lui donne : sans
@@ -44,3 +35,43 @@ jobs:
         VITE_PRIVACY_RETENTION_MONTHS=${{ vars.VITE_PRIVACY_RETENTION_MONTHS }}
         VITE_REQUIRE_APPCHECK=${{ vars.VITE_REQUIRE_APPCHECK }}
         VITE_SENTRY_DSN=${{ vars.VITE_SENTRY_DSN }}
+
+  # SECURITY RULES. Publiées ici et non par `firebase-project` de pwa-deploy.yml,
+  # qui exige une clé de compte de service : un secret durable, à renouveler et à
+  # perdre. GitHub prouve son identité à Google par un jeton de quelques minutes
+  # (Workload Identity Federation) ; le fournisseur n'accepte que ce dépôt, sur
+  # `main` (docs/FIREBASE_SETUP.md, § 5).
+  rules:
+    name: Security Rules
+    # Un `workflow_dispatch` lancé d'une branche publierait des règles non relues.
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    # Deux fusions rapprochées : les règles de la plus récente ont le dernier mot.
+    concurrency:
+      group: regles
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: projects/825658780957/locations/global/workloadIdentityPools/github/providers/mister-qowa
+          service_account: publication-regles@mister-qowa.iam.gserviceaccount.com
+
+      # `storage` reste dehors : le projet n'a pas de bucket (offre gratuite), et
+      # la publication échouerait en bloc.
+      - name: Publier les règles
+        run: >-
+          npx --yes firebase-tools@15 deploy
+          --only database,firestore:rules
+          --project mister-qowa
+          --non-interactive

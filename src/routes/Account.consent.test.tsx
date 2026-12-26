@@ -119,6 +119,30 @@ describe('Mon compte — mesure d’audience', () => {
   });
 });
 
+describe('Mon compte — protection anti-robot', () => {
+  const nom = 'Protection contre les robots';
+
+  it('annonce reCAPTCHA dès que la clé App Check est posée', () => {
+    vi.stubEnv('VITE_FIREBASE_APPCHECK_KEY', 'cle-de-site-de-test');
+    monter();
+
+    const section = screen
+      .getByRole('heading', { name: nom })
+      .closest('div') as HTMLElement;
+    expect(section).toHaveTextContent(/reCAPTCHA/);
+    expect(
+      within(section).getByRole('link', { name: /confidentialité/ })
+    ).toHaveAttribute('href', 'https://policies.google.com/privacy');
+  });
+
+  it('n’annonce rien tant que rien n’est envoyé à Google', () => {
+    vi.stubEnv('VITE_FIREBASE_APPCHECK_KEY', '');
+    monter();
+
+    expect(screen.queryByRole('heading', { name: nom })).toBeNull();
+  });
+});
+
 describe('le bandeau — dans la langue de l’app', () => {
   it('pose la question en anglais à qui a choisi l’anglais', async () => {
     act(() => useLang.setState({ lang: 'en', dict: en }));

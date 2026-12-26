@@ -55,43 +55,51 @@ Le dépôt porte déjà `.firebaserc` pour le projet `mister-qowa` ; pour un aut
 ## 4. App Check (anti-abus — D7/D8)
 
 La config web est publique par nature : sans App Check, n'importe quel script qui la connaît parle à la
-base. Le code est prêt (`src/firebase/app.ts` initialise App Check **avant** la base, dès que la clé est
-là). En production, sans clé, l'app tourne quand même, mais elle écrit une erreur dans la console du
-navigateur. Il reste des gestes de console, dans cet ordre :
+base. Le code initialise App Check **avant** la base, dès que la clé est là (`src/firebase/app.ts`).
 
-1. Console → **App Check** → enregistrer l'app web avec **reCAPTCHA Enterprise** → copier la **clé de
-   site**. Elle est publique : ce n'est pas un secret.
-2. La poser en **variable** du dépôt `VITE_FIREBASE_APPCHECK_KEY`, que `deploy.yml` passe au build, puis
-   relancer **Deploy**. La politique de sécurité de la page s'ouvre alors d'elle-même à reCAPTCHA.
-3. Vérifier dans la console (App Check → métriques de la Realtime Database) que les requêtes arrivent
-   **vérifiées**. Activer l'enforcement avant cela couperait les clients qui n'envoient pas encore de jeton.
-4. Seulement ensuite : **Enforce** sur la Realtime Database (et sur Firestore).
-5. Facultatif, mais c'est ce qui ferme la porte : `VITE_REQUIRE_APPCHECK=true` au build de production. Un
-   build sans clé refuse alors de démarrer, plutôt que de tourner sans protection
-   (`src/firebase/env.ts`).
+**En place depuis le 26/12/2026** : l'app web est enregistrée avec reCAPTCHA Enterprise (« Fraud
+Defense » dans la console), par une clé à score limitée au domaine `mister-guiiug.github.io`. La clé de
+site est dans la **variable** du dépôt `VITE_FIREBASE_APPCHECK_KEY` ; elle est publique, ce n'est pas un
+secret. La politique de sécurité de la page s'ouvre d'elle-même à reCAPTCHA quand elle est posée, et
+« Mon compte » annonce alors ce que Google reçoit. Sans facturation, Google offre 10 000 vérifications
+par mois ; un joueur en consomme environ une par heure de jeu.
+
+**Rien n'est encore bloqué.** Il reste, dans cet ordre :
+
+1. Vérifier dans la console (App Check → API → Realtime Database) que les requêtes arrivent
+   **vérifiées**. Bloquer avant cela couperait les joueurs dont l'app n'est pas encore à jour.
+2. Seulement ensuite : **Appliquer** sur la Realtime Database, puis sur Firestore.
+3. Facultatif : `VITE_REQUIRE_APPCHECK=true` au build de production. Un build sans clé refuse alors de
+   démarrer, plutôt que de tourner sans protection (`src/firebase/env.ts`).
+
+**Si reCAPTCHA est inaccessible** (bloqueur de publicité, réseau d'école), l'app joue sans jeton : tout de
+suite s'il est refusé, après 5 s s'il ne répond pas (`src/firebase/appCheckProvider.ts` ; le SDK, seul,
+attendrait 60 s). Une fois **Appliquer** activé, ces joueurs-là seront refusés : à peser à l'étape 2.
 
 **Émulateurs et CI** : les émulateurs contournent App Check nativement, les tests de règles n'en ont donc
-pas besoin. Pour un poste de développement branché sur le projet **cloud** une fois l'enforcement activé,
+pas besoin. Pour un poste de développement branché sur le projet **cloud** une fois le blocage activé,
 enregistrer un **jeton de débogage** dans la console App Check.
 
-## 5. CI : publier les règles à chaque mise en ligne (optionnel)
+## 5. CI : publier les règles à chaque mise en ligne
 
-`deploy.yml` sait le faire, mais il est **éteint** tant que la variable `FIREBASE_RULES_PROJECT` manque.
-Sans cela, les règles se publient à la main, et la production peut garder d'anciennes règles sans que rien
-ne le dise.
+Le job `rules` de `deploy.yml` publie les règles de la Realtime Database et de Firestore à chaque fusion.
+**Aucune clé n'est stockée** : GitHub prouve son identité à Google par un jeton de quelques minutes
+(_Workload Identity Federation_). Ce qui existe côté Google Cloud, projet `mister-qowa` :
 
-1. Console Google Cloud → IAM → **Comptes de service** : en créer un pour cet usage, avec les rôles
-   _Firebase Rules Admin_, _Firebase Realtime Database Admin_ et _Service Usage Consumer_. Si la
-   publication est refusée, l'erreur nomme le droit manquant.
-2. Créer une clé JSON pour ce compte, et la coller dans le secret du dépôt
-   **`FIREBASE_SERVICE_ACCOUNT_KEY`** (Settings → Secrets and variables → Actions). Effacer le fichier
-   ensuite : il donne accès au projet.
-3. **En dernier**, créer la variable du dépôt `FIREBASE_RULES_PROJECT` = `mister-qowa`. Posée avant la clé,
-   elle ferait échouer la mise en ligne.
-4. Relancer le workflow **Deploy** et lire le job `deploy-firebase`.
+- un rôle sur mesure, `publicationRegles`, limité aux droits que `firebase deploy` utilise :
+  `firebaserules.releases.{create,get,list,update}`, `firebaserules.rulesets.{create,get,list,test}`,
+  `firebasedatabase.instances.{get,list,update}`, `datastore.databases.{get,getMetadata}`,
+  `serviceusage.services.{get,use}` et `firebase.projects.get` ;
+- un compte de service, `publication-regles`, qui ne porte que ce rôle et n'a **aucune clé** ;
+- un pool d'identités `github` et son fournisseur `mister-qowa`, qui n'acceptent que ce dépôt (par son
+  identifiant numérique) et que la branche `main`.
 
-Sont publiées les règles de la Realtime Database et de Firestore. Celles de Storage restent manuelles : la
-publication échouerait en bloc si le projet n'a pas de bucket.
+`firebasedatabase.instances.update` permet aussi d'écrire dans la base : Google n'a pas de droit plus fin
+pour les seules règles. C'est pourquoi l'accès est réservé à `main`, que protègent les contrôles obligatoires.
+
+Les règles de Storage ne sont pas publiées : Firebase réserve Storage à l'offre payante, le projet n'a
+donc pas de bucket, et la publication échouerait en bloc. L'ajout d'images aux questions ne marche pas
+en production pour la même raison.
 
 ## 6. Jouer
 
