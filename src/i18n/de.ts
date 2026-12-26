@@ -329,6 +329,11 @@ export const de = {
     'Mister Qowa verlangt weder E-Mail noch Passwort: Beim ersten Spiel wird ein anonymes Gastkonto für dich angelegt. Es verknüpft die von dir gehosteten Spiele mit dir.',
   'account.uidLabel': 'Kennung',
   'account.uidPending': 'Noch kein Konto.',
+  'account.botTitle': 'Schutz vor Bots',
+  'account.botBody':
+    'Wenn sich die App mit dem Spielserver verbindet, prüft reCAPTCHA, dass du kein Bot bist. Dafür erhält Google technische Daten zu deinem Gerät und Browser, darunter deine IP-Adresse.',
+  'account.botPrivacy': 'Datenschutzerklärung von Google',
+  'account.botTerms': 'Nutzungsbedingungen von Google',
   'account.signOutTitle': 'Abmelden',
   'account.signOutBody':
     'Ein Gastkonto lässt sich nicht wiederfinden: Ohne E-Mail und ohne Passwort führt nichts dorthin zurück. Beim nächsten Spiel wird ein neues Gastkonto angelegt, und der Verlauf dieses Kontos bleibt für immer unlesbar — ohne gelöscht zu sein. Zum Löschen dient die Löschung weiter unten.',

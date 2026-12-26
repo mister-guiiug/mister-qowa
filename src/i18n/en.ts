@@ -333,6 +333,11 @@ export const en = {
     'Mister Qowa asks for no email and no password: an anonymous guest account is created for you on your first game. It is what ties the games you host to you.',
   'account.uidLabel': 'Identifier',
   'account.uidPending': 'No account yet.',
+  'account.botTitle': 'Bot protection',
+  'account.botBody':
+    'When the app connects to the game server, reCAPTCHA checks that you are not a bot. To do so, Google receives technical data about your device and browser, including your IP address.',
+  'account.botPrivacy': 'Google privacy policy',
+  'account.botTerms': 'Google terms',
   'account.signOutTitle': 'Sign out',
   'account.signOutBody':
     'A guest account cannot be found again: with no email and no password, nothing lets you return to it. On your next game a new guest account is created, and this one’s history becomes permanently unreadable — without being erased. To erase it, use the deletion below.',

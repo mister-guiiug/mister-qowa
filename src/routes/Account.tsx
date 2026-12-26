@@ -170,6 +170,34 @@ export function Account() {
         />
       </LabelsProvider>
 
+      {/* App Check : reCAPTCHA reçoit l'adresse IP de qui joue, il faut le dire.
+          Même interrupteur que le script lui-même (`firebase/app.ts`) : sans clé
+          rien ne part chez Google, et la carte n'annonce rien. */}
+      {import.meta.env.VITE_FIREBASE_APPCHECK_KEY && (
+        <Card className="mt-4">
+          <h2 className="font-display text-xl">{t('account.botTitle')}</h2>
+          <p className="mt-2 text-sm text-white/60">{t('account.botBody')}</p>
+          <p className="mt-3 flex flex-wrap gap-x-4 text-sm">
+            <a
+              href="https://policies.google.com/privacy"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex min-h-11 items-center underline"
+            >
+              {t('account.botPrivacy')}
+            </a>
+            <a
+              href="https://policies.google.com/terms"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex min-h-11 items-center underline"
+            >
+              {t('account.botTerms')}
+            </a>
+          </p>
+        </Card>
+      )}
+
       {/* Zone dangereuse : cadre rouge, titre explicite, et la liste de ce qui
           part — pas « toutes vos données », qui ne dit rien de vérifiable. */}
       <section className="mt-8 rounded-3xl bg-rose-500/10 p-5 ring-1 ring-rose-400/40">

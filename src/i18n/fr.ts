@@ -330,6 +330,11 @@ export const fr = {
     'Mister Qowa ne demande ni e-mail ni mot de passe : un compte invité anonyme est créé pour toi à la première partie. C’est lui qui rattache à toi les parties que tu héberges.',
   'account.uidLabel': 'Identifiant',
   'account.uidPending': 'Aucun compte pour l’instant.',
+  'account.botTitle': 'Protection contre les robots',
+  'account.botBody':
+    'Quand l’app se connecte au serveur de jeu, reCAPTCHA vérifie que tu n’es pas un robot. Google reçoit pour cela des données techniques sur ton appareil et ton navigateur, dont ton adresse IP.',
+  'account.botPrivacy': 'Règles de confidentialité de Google',
+  'account.botTerms': 'Conditions de Google',
   'account.signOutTitle': 'Se déconnecter',
   'account.signOutBody':
     'Un compte invité ne se retrouve pas : sans e-mail ni mot de passe, rien ne permet d’y revenir. À la prochaine partie, un nouveau compte invité sera créé, et l’historique de celui-ci deviendra définitivement illisible — sans être effacé pour autant. Pour effacer, utilise la suppression ci-dessous.',

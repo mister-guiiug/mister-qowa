@@ -329,6 +329,11 @@ export const es = {
     'Mister Qowa no pide correo ni contraseña: se crea para ti una cuenta de invitado anónima en la primera partida. Es la que vincula contigo las partidas que organizas.',
   'account.uidLabel': 'Identificador',
   'account.uidPending': 'Todavía no hay cuenta.',
+  'account.botTitle': 'Protección contra bots',
+  'account.botBody':
+    'Cuando la app se conecta al servidor de juego, reCAPTCHA comprueba que no eres un bot. Para ello, Google recibe datos técnicos de tu dispositivo y tu navegador, incluida tu dirección IP.',
+  'account.botPrivacy': 'Política de privacidad de Google',
+  'account.botTerms': 'Condiciones de Google',
   'account.signOutTitle': 'Cerrar sesión',
   'account.signOutBody':
     'Una cuenta de invitado no se recupera: sin correo ni contraseña, nada permite volver a ella. En la próxima partida se creará una cuenta de invitado nueva, y el historial de esta quedará ilegible para siempre — sin llegar a borrarse. Para borrarlo, usa la eliminación de abajo.',

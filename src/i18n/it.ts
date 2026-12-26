@@ -331,6 +331,11 @@ export const it = {
     'Mister Qowa non chiede né e-mail né password: alla prima partita viene creato per te un account ospite anonimo. È lui a legare a te le partite che ospiti.',
   'account.uidLabel': 'Identificatore',
   'account.uidPending': 'Nessun account per ora.',
+  'account.botTitle': 'Protezione dai bot',
+  'account.botBody':
+    'Quando l’app si collega al server di gioco, reCAPTCHA verifica che tu non sia un bot. Per farlo, Google riceve dati tecnici sul tuo dispositivo e browser, compreso il tuo indirizzo IP.',
+  'account.botPrivacy': 'Norme sulla privacy di Google',
+  'account.botTerms': 'Termini di Google',
   'account.signOutTitle': 'Disconnettersi',
   'account.signOutBody':
     "Un account ospite non si ritrova: senza e-mail né password, nulla permette di tornarci. Alla prossima partita verrà creato un nuovo account ospite, e la cronologia di questo diventerà illeggibile per sempre — senza però essere cancellata. Per cancellarla, usa l'eliminazione qui sotto.",
