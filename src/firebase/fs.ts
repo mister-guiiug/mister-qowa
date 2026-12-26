@@ -11,6 +11,8 @@ import {
   collection,
   doc,
   setDoc,
+  getDoc,
+  serverTimestamp,
   getDocs,
   deleteDoc,
   query,
@@ -51,17 +53,34 @@ export async function fetchResults<T>(): Promise<(T & { id: string })[]> {
   return rows;
 }
 
+/** Écrit la copie chiffrée de la bibliothèque de quiz (`lib/quizBackup`). */
+export async function saveBackup(id: string, sealed: string): Promise<void> {
+  const user = await ensureAuth();
+  await setDoc(doc(getFs(), 'quizzes', id), {
+    ownerUid: user.uid,
+    sealed,
+    updatedAt: serverTimestamp(),
+  });
+}
+
+export async function readBackup(id: string): Promise<string | null> {
+  const sealed: unknown = (await getDoc(doc(getFs(), 'quizzes', id))).get(
+    'sealed'
+  );
+  return typeof sealed === 'string' ? sealed : null;
+}
+
+export async function deleteBackup(id: string): Promise<void> {
+  await ensureAuth();
+  await deleteDoc(doc(getFs(), 'quizzes', id));
+}
+
 /**
  * Efface TOUS les documents Firestore de l'utilisateur, et renvoie combien.
  *
- * DEUX COLLECTIONS, ET LA SECONDE EST DÉLIBÉRÉE. `results` est ce que l'app
- * écrit aujourd'hui (`saveResult` à la fin de chaque partie hébergée) ;
- * `quizzes` est déclarée par `firestore.rules` avec un `ownerUid`, et
- * `quizSchema` porte le champ, mais la bibliothèque vit encore en
- * `localStorage`. On la balaie quand même : le jour où un écran y écrit, la
- * suppression de compte n'aura pas à être re-corrigée, et une requête vide
- * coûte un aller-retour. C'est aussi ce que verrouillent les tests de règles —
- * les deux collections, dans les deux sens.
+ * DEUX COLLECTIONS : `results` (`saveResult`, à la fin de chaque partie
+ * hébergée) et `quizzes` (`saveBackup`, la copie chiffrée de la bibliothèque).
+ * Les tests de règles verrouillent les deux, dans les deux sens.
  *
  * PAS DE `writeBatch` : un lot Firestore plafonne à 500 écritures et échoue en
  * BLOC. Ici, une suppression refusée ne doit pas emporter les autres — mieux

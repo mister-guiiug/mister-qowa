@@ -90,6 +90,25 @@ export const fr = {
   'create.exportAria': 'Exporter',
   'create.deleteAria': 'Supprimer',
   'create.demoQuizzes': 'Quiz de démo',
+  'backup.title': 'Sauvegarder mes quiz en ligne',
+  'backup.titleOn': 'Quiz sauvegardés en ligne',
+  'backup.intro':
+    'Tes quiz ne sont que sur cet appareil. Une copie chiffrée en ligne te permet de les retrouver ailleurs, avec un code.',
+  'backup.start': 'Sauvegarder en ligne',
+  'backup.keepCode':
+    'Note ce code ailleurs : sans lui, personne ne peut récupérer tes quiz, pas même nous. Qui le possède peut les lire. La copie suit tes modifications.',
+  'backup.copy': 'Copier le code',
+  'backup.copied': 'Code copié.',
+  'backup.codeLabel': 'Code de récupération',
+  'backup.restore': 'Récupérer des quiz',
+  'backup.restored': v =>
+    Number(v.n) === 0
+      ? 'Tu avais déjà tous ces quiz.'
+      : `Quiz récupérés : ${v.n}.`,
+  'backup.delete': 'Supprimer la copie en ligne',
+  'backup.deleteTitle': 'Supprimer la copie en ligne ?',
+  'backup.deleteMsg':
+    'Le code ne marchera plus. Les quiz restent sur cet appareil.',
   'create.copyToMineAria': 'Copier dans mes quiz pour l’éditer',
   'create.creating': 'Création de la partie…',
   'create.deleteTitle': v => `Supprimer « ${v.title} » ?`,
@@ -368,6 +387,11 @@ export const fr = {
   'err.pseudoTaken': 'Ce pseudo est déjà pris, choisis-en un autre.',
   'err.youAreBanned': 'Tu as été retiré de cette partie.',
   'err.gameFull': 'Partie complète.',
+  'err.backupCode': 'Ce code n’est pas complet ou contient une erreur.',
+  'err.backupNotFound': 'Aucune sauvegarde pour ce code.',
+  'err.backupUnreadable': 'Cette sauvegarde est illisible.',
+  'err.backupTooBig':
+    'Trop de quiz pour une sauvegarde en ligne. Exporte-les en fichier.',
   // médias / import
   'err.pickImage': 'Choisis une image.',
   'err.imageTooHeavy': 'Image trop lourde même compressée (max 3 Mo).',

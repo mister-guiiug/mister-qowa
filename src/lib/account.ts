@@ -36,7 +36,7 @@
  */
 import type { Key } from '../i18n';
 import { useGameStore } from '../store/gameStore';
-import { useQuizLibrary } from '../store/quizStore';
+import { useQuizBackup, useQuizLibrary } from '../store/quizStore';
 import { useProfile } from '../store/profileStore';
 import { useAiSettings } from '../store/settingsStore';
 import { emptyProfile } from './profile';
@@ -90,6 +90,7 @@ export function purgeLocalData(storage?: Storage): string[] {
 export function resetLocalStores(): void {
   useGameStore.getState().reset();
   useQuizLibrary.setState({ quizzes: [] });
+  useQuizBackup.setState({ code: null, saved: null });
   useProfile.setState({ profile: emptyProfile() });
   useAiSettings.setState({ provider: 'gemini', keys: {}, models: {} });
 }

@@ -93,6 +93,25 @@ export const de = {
   'create.exportAria': 'Exportieren',
   'create.deleteAria': 'Löschen',
   'create.demoQuizzes': 'Demo-Quizze',
+  'backup.title': 'Meine Quizze online sichern',
+  'backup.titleOn': 'Quizze online gesichert',
+  'backup.intro':
+    'Deine Quizze sind nur auf diesem Gerät. Mit einer verschlüsselten Online-Kopie und einem Code findest du sie anderswo wieder.',
+  'backup.start': 'Online sichern',
+  'backup.keepCode':
+    'Notiere diesen Code woanders: Ohne ihn kann niemand deine Quizze zurückholen, auch wir nicht. Wer ihn hat, kann sie lesen. Die Kopie folgt deinen Änderungen.',
+  'backup.copy': 'Code kopieren',
+  'backup.copied': 'Code kopiert.',
+  'backup.codeLabel': 'Wiederherstellungscode',
+  'backup.restore': 'Quizze zurückholen',
+  'backup.restored': v =>
+    Number(v.n) === 0
+      ? 'Du hattest schon alle diese Quizze.'
+      : `Zurückgeholte Quizze: ${v.n}.`,
+  'backup.delete': 'Online-Kopie löschen',
+  'backup.deleteTitle': 'Online-Kopie löschen?',
+  'backup.deleteMsg':
+    'Der Code funktioniert dann nicht mehr. Die Quizze bleiben auf diesem Gerät.',
   'create.copyToMineAria': 'Zum Bearbeiten in meine Quizze kopieren',
   'create.creating': 'Spiel wird erstellt…',
   'create.deleteTitle': v => `„${v.title}“ löschen?`,
@@ -369,6 +388,11 @@ export const de = {
   'err.pseudoTaken': 'Dieser Spitzname ist vergeben, wähle einen anderen.',
   'err.youAreBanned': 'Du wurdest aus diesem Spiel entfernt.',
   'err.gameFull': 'Spiel voll.',
+  'err.backupCode': 'Dieser Code ist unvollständig oder enthält einen Fehler.',
+  'err.backupNotFound': 'Keine Sicherung zu diesem Code.',
+  'err.backupUnreadable': 'Diese Sicherung ist nicht lesbar.',
+  'err.backupTooBig':
+    'Zu viele Quizze für eine Online-Sicherung. Exportiere sie als Dateien.',
   'err.pickImage': 'Wähle ein Bild.',
   'err.imageTooHeavy': 'Bild auch komprimiert zu groß (max. 3 MB).',
   'err.fileUnreadable': 'Datei unlesbar (ungültiges JSON).',

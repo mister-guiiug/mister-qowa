@@ -94,6 +94,25 @@ export const es = {
   'create.exportAria': 'Exportar',
   'create.deleteAria': 'Eliminar',
   'create.demoQuizzes': 'Cuestionarios de demostración',
+  'backup.title': 'Guardar mis cuestionarios en línea',
+  'backup.titleOn': 'Cuestionarios guardados en línea',
+  'backup.intro':
+    'Tus cuestionarios solo están en este dispositivo. Una copia cifrada en línea te permite recuperarlos en otro sitio con un código.',
+  'backup.start': 'Guardar en línea',
+  'backup.keepCode':
+    'Anota este código en otro sitio: sin él nadie puede recuperar tus cuestionarios, ni siquiera nosotros. Quien lo tenga puede leerlos. La copia sigue tus cambios.',
+  'backup.copy': 'Copiar el código',
+  'backup.copied': 'Código copiado.',
+  'backup.codeLabel': 'Código de recuperación',
+  'backup.restore': 'Recuperar cuestionarios',
+  'backup.restored': v =>
+    Number(v.n) === 0
+      ? 'Ya tenías todos estos cuestionarios.'
+      : `Cuestionarios recuperados: ${v.n}.`,
+  'backup.delete': 'Eliminar la copia en línea',
+  'backup.deleteTitle': '¿Eliminar la copia en línea?',
+  'backup.deleteMsg':
+    'El código dejará de funcionar. Los cuestionarios se quedan en este dispositivo.',
   'create.copyToMineAria': 'Copiar a mis cuestionarios para editar',
   'create.creating': 'Creando la partida…',
   'create.deleteTitle': v => `¿Eliminar «${v.title}»?`,
@@ -368,6 +387,11 @@ export const es = {
   'err.pseudoTaken': 'Ese apodo ya está en uso, elige otro.',
   'err.youAreBanned': 'Te han expulsado de esta partida.',
   'err.gameFull': 'Partida completa.',
+  'err.backupCode': 'Este código está incompleto o contiene un error.',
+  'err.backupNotFound': 'No hay copia para este código.',
+  'err.backupUnreadable': 'Esta copia no se puede leer.',
+  'err.backupTooBig':
+    'Demasiados cuestionarios para una copia en línea. Expórtalos como archivos.',
   'err.pickImage': 'Elige una imagen.',
   'err.imageTooHeavy':
     'Imagen demasiado pesada incluso comprimida (máx. 3 MB).',

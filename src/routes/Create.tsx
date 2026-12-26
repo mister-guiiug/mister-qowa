@@ -14,6 +14,7 @@ import {
   Clock,
   FileText,
 } from 'lucide-react';
+import { OnlineBackup } from '../components/OnlineBackup';
 import { Screen, BackButton, Button, Card, Spinner } from '../lib/ui';
 import { ConfirmDialog } from '@mister-guiiug/dev-pwa-config/react/confirm-dialog';
 import { DEMO_QUIZZES } from '@shared/seed';
@@ -299,6 +300,8 @@ export function Create() {
           </div>
         </section>
       ) : null}
+
+      <OnlineBackup />
 
       <section className="mt-6">
         <h2 className="mb-2 text-sm uppercase tracking-widest text-white/60">

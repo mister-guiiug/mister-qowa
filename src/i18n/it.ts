@@ -93,6 +93,25 @@ export const it = {
   'create.exportAria': 'Esporta',
   'create.deleteAria': 'Elimina',
   'create.demoQuizzes': 'Quiz dimostrativi',
+  'backup.title': 'Salva i miei quiz online',
+  'backup.titleOn': 'Quiz salvati online',
+  'backup.intro':
+    'I tuoi quiz sono solo su questo dispositivo. Una copia cifrata online ti permette di ritrovarli altrove, con un codice.',
+  'backup.start': 'Salva online',
+  'backup.keepCode':
+    'Annota questo codice altrove: senza, nessuno può recuperare i tuoi quiz, nemmeno noi. Chi lo possiede può leggerli. La copia segue le tue modifiche.',
+  'backup.copy': 'Copia il codice',
+  'backup.copied': 'Codice copiato.',
+  'backup.codeLabel': 'Codice di recupero',
+  'backup.restore': 'Recupera i quiz',
+  'backup.restored': v =>
+    Number(v.n) === 0
+      ? 'Avevi già tutti questi quiz.'
+      : `Quiz recuperati: ${v.n}.`,
+  'backup.delete': 'Elimina la copia online',
+  'backup.deleteTitle': 'Eliminare la copia online?',
+  'backup.deleteMsg':
+    'Il codice non funzionerà più. I quiz restano su questo dispositivo.',
   'create.copyToMineAria': 'Copia nei miei quiz per modificarlo',
   'create.creating': 'Creazione della partita…',
   'create.deleteTitle': v => `Eliminare «${v.title}»?`,
@@ -369,6 +388,10 @@ export const it = {
   'err.pseudoTaken': 'Questo nickname è già in uso, scegline un altro.',
   'err.youAreBanned': 'Sei stato rimosso da questa partita.',
   'err.gameFull': 'Partita al completo.',
+  'err.backupCode': 'Questo codice è incompleto o contiene un errore.',
+  'err.backupNotFound': 'Nessuna copia per questo codice.',
+  'err.backupUnreadable': 'Questa copia non è leggibile.',
+  'err.backupTooBig': 'Troppi quiz per una copia online. Esportali come file.',
   'err.pickImage': "Scegli un'immagine.",
   'err.imageTooHeavy': 'Immagine troppo pesante anche compressa (max 3 MB).',
   'err.fileUnreadable': 'File illeggibile (JSON non valido).',

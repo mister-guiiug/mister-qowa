@@ -97,6 +97,25 @@ export const en = {
   'create.exportAria': 'Export',
   'create.deleteAria': 'Delete',
   'create.demoQuizzes': 'Demo quizzes',
+  'backup.title': 'Save my quizzes online',
+  'backup.titleOn': 'Quizzes saved online',
+  'backup.intro':
+    'Your quizzes are only on this device. An encrypted online copy lets you get them back elsewhere, with a code.',
+  'backup.start': 'Save online',
+  'backup.keepCode':
+    'Write this code down somewhere else: without it nobody can get your quizzes back, not even us. Anyone who has it can read them. The copy follows your changes.',
+  'backup.copy': 'Copy the code',
+  'backup.copied': 'Code copied.',
+  'backup.codeLabel': 'Recovery code',
+  'backup.restore': 'Get quizzes back',
+  'backup.restored': v =>
+    Number(v.n) === 0
+      ? 'You already had all these quizzes.'
+      : `Quizzes recovered: ${v.n}.`,
+  'backup.delete': 'Delete the online copy',
+  'backup.deleteTitle': 'Delete the online copy?',
+  'backup.deleteMsg':
+    'The code will stop working. The quizzes stay on this device.',
   'create.copyToMineAria': 'Copy to my quizzes to edit',
   'create.creating': 'Creating game…',
   'create.deleteTitle': v => `Delete “${v.title}”?`,
@@ -369,6 +388,11 @@ export const en = {
   'err.pseudoTaken': 'That nickname is taken, pick another one.',
   'err.youAreBanned': 'You’ve been removed from this game.',
   'err.gameFull': 'Game full.',
+  'err.backupCode': 'This code is incomplete or contains a mistake.',
+  'err.backupNotFound': 'No backup for this code.',
+  'err.backupUnreadable': 'This backup cannot be read.',
+  'err.backupTooBig':
+    'Too many quizzes for an online backup. Export them as files.',
   'err.pickImage': 'Choose an image.',
   'err.imageTooHeavy': 'Image too heavy even compressed (max 3 MB).',
   'err.fileUnreadable': 'Unreadable file (invalid JSON).',
