@@ -736,9 +736,9 @@ test.describe('réponses libres et sondage', () => {
     // La copie suit les changements, sans rien redemander.
     await hote.getByRole('button', { name: 'Dupliquer' }).first().click();
     const ailleurs = await ouvrir();
+    await ailleurs.goto('/#/create');
+    await ailleurs.getByText('Sauvegarder mes quiz en ligne').click();
     await expect(async () => {
-      await ailleurs.goto('/#/create');
-      await ailleurs.getByText('Sauvegarder mes quiz en ligne').click();
       await ailleurs.getByLabel('Code de récupération').fill(code);
       await bouton(ailleurs, 'Récupérer des quiz').click();
       await expect(ailleurs.getByText('Libre et sondage (copie)')).toBeVisible({

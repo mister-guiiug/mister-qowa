@@ -444,7 +444,8 @@ export function Play() {
             <p className="text-center text-white/60">
               {t('play.rankLine', {
                 rank: ord(myRank),
-                pts: score?.total ?? 0,
+                // Du classement, comme le rang : `score` arrive à part.
+                pts: leaderboard[myRank]!.total,
               })}
             </p>
           ) : null}

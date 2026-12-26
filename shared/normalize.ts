@@ -11,7 +11,10 @@ export function normalizeFreeText(
   caseSensitive = false
 ): string {
   let out = input.trim().normalize('NFKD').replace(DIACRITICS, '');
-  if (!caseSensitive) out = out.toLowerCase();
+  // Entre deux lettres, trait d'union et apostrophe valent une espace. Devant un
+  // chiffre, non : -5 n'est pas 5.
+  if (!caseSensitive)
+    out = out.toLowerCase().replace(/(?<=\p{L})[-‐‑'’](?=\p{L})/gu, ' ');
   return out.replace(/\s+/g, ' ');
 }
 

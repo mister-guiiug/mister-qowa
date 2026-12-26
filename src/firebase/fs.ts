@@ -64,6 +64,9 @@ export async function saveBackup(id: string, sealed: string): Promise<void> {
 }
 
 export async function readBackup(id: string): Promise<string | null> {
+  // La lecture est publique, mais c'est ce qui démarre Firebase : sur un
+  // appareil neuf, rien ne l'a encore fait.
+  await ensureAuth();
   const sealed: unknown = (await getDoc(doc(getFs(), 'quizzes', id))).get(
     'sealed'
   );
