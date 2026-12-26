@@ -61,8 +61,8 @@ navigateur. Il reste des gestes de console, dans cet ordre :
 
 1. Console → **App Check** → enregistrer l'app web avec **reCAPTCHA Enterprise** → copier la **clé de
    site**. Elle est publique : ce n'est pas un secret.
-2. La fournir au build de production sous le nom `VITE_FIREBASE_APPCHECK_KEY`, dans `.env.production` ou
-   en variable du dépôt passée par `build-env` dans `deploy.yml`, puis redéployer.
+2. La poser en **variable** du dépôt `VITE_FIREBASE_APPCHECK_KEY`, que `deploy.yml` passe au build, puis
+   relancer **Deploy**. La politique de sécurité de la page s'ouvre alors d'elle-même à reCAPTCHA.
 3. Vérifier dans la console (App Check → métriques de la Realtime Database) que les requêtes arrivent
    **vérifiées**. Activer l'enforcement avant cela couperait les clients qui n'envoient pas encore de jeton.
 4. Seulement ensuite : **Enforce** sur la Realtime Database (et sur Firestore).
@@ -74,18 +74,24 @@ navigateur. Il reste des gestes de console, dans cet ordre :
 pas besoin. Pour un poste de développement branché sur le projet **cloud** une fois l'enforcement activé,
 enregistrer un **jeton de débogage** dans la console App Check.
 
-## 5. CI — déploiement des règles (optionnel)
+## 5. CI : publier les règles à chaque mise en ligne (optionnel)
 
-Le workflow GitHub Pages (`deploy.yml`) ne déploie **que le frontend**. Pour déployer aussi les règles
-depuis la CI :
+`deploy.yml` sait le faire, mais il est **éteint** tant que la variable `FIREBASE_RULES_PROJECT` manque.
+Sans cela, les règles se publient à la main, et la production peut garder d'anciennes règles sans que rien
+ne le dise.
 
-1. Créer un **compte de service** GCP avec le rôle _Firebase Rules Admin_.
-2. Stocker sa clé JSON en secret GitHub **`FIREBASE_SERVICE_ACCOUNT`** (un seul nom, cohérent partout).
-3. Ajouter un job qui appelle `firebase deploy --only database,firestore` avec ce secret
-   (`GOOGLE_APPLICATION_CREDENTIALS`).
+1. Console Google Cloud → IAM → **Comptes de service** : en créer un pour cet usage, avec les rôles
+   _Firebase Rules Admin_, _Firebase Realtime Database Admin_ et _Service Usage Consumer_. Si la
+   publication est refusée, l'erreur nomme le droit manquant.
+2. Créer une clé JSON pour ce compte, et la coller dans le secret du dépôt
+   **`FIREBASE_SERVICE_ACCOUNT_KEY`** (Settings → Secrets and variables → Actions). Effacer le fichier
+   ensuite : il donne accès au projet.
+3. **En dernier**, créer la variable du dépôt `FIREBASE_RULES_PROJECT` = `mister-qowa`. Posée avant la clé,
+   elle ferait échouer la mise en ligne.
+4. Relancer le workflow **Deploy** et lire le job `deploy-firebase`.
 
-> Sinon : déployer les règles à la main (`firebase deploy --only database,firestore`) ; le frontend, lui,
-> part automatiquement sur Pages à chaque push `main`.
+Sont publiées les règles de la Realtime Database et de Firestore. Celles de Storage restent manuelles : la
+publication échouerait en bloc si le projet n'a pas de bucket.
 
 ## 6. Jouer
 
@@ -93,4 +99,5 @@ depuis la CI :
 - **Cloud** : `npm run build` déployé sur Pages, règles déployées via `firebase deploy`.
 
 Le quiz de démo est **bundlé** (`shared/seed.ts`) : aucune écriture Firestore n'est requise pour héberger
-une première partie. Les quiz créés par les utilisateurs (V1) iront dans la collection `quizzes`.
+une première partie. Les quiz des utilisateurs vivent dans leur navigateur ;
+la collection `quizzes` ne reçoit que leurs copies chiffrées (`src/lib/quizBackup.ts`).
