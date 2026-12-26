@@ -15,6 +15,8 @@ type Partie = {
   hote: Page;
   pin: string;
   rejoindre: (pseudo: string, equipe?: string) => Promise<Page>;
+  /** Un navigateur de plus, donc un autre compte, sans rien y faire. */
+  ouvrir: () => Promise<Page>;
 };
 
 const bouton = (page: Page, name: string) =>
@@ -56,10 +58,26 @@ const aspect = (reponse: Locator) =>
     ];
   });
 
-const test = base.extend<{ modes: string[]; partie: Partie }>({
+/** Importe un quiz par le bouton « Importer », comme depuis un fichier reçu. */
+async function importer(page: Page, quiz: object) {
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'quiz.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(quiz)),
+  });
+  await expect(page.getByRole('heading', { name: 'Mes quiz' })).toBeVisible();
+}
+
+const test = base.extend<{
+  modes: string[];
+  quiz: object | undefined;
+  partie: Partie;
+}>({
   /** Cases à cocher avant de lancer le quiz ; aucune pour une partie ordinaire. */
   modes: [[], { option: true }],
-  partie: async ({ browser, contextOptions, modes }, jouer) => {
+  /** Quiz à importer et lancer ; à défaut, celui de démonstration. */
+  quiz: [undefined, { option: true }],
+  partie: async ({ browser, contextOptions, modes, quiz }, jouer) => {
     const contexts: Awaited<ReturnType<Browser['newContext']>>[] = [];
     const ouvrir = async () => {
       const context = await browser.newContext(contextOptions);
@@ -72,7 +90,9 @@ const test = base.extend<{ modes: string[]; partie: Partie }>({
     await hote.goto('/#/create');
     for (const mode of modes)
       await hote.getByLabel(mode, { exact: true }).check();
-    await bouton(hote, 'Lancer').click();
+    if (quiz) await importer(hote, quiz);
+    // « Mes quiz » vient avant celui de démonstration.
+    await bouton(hote, 'Lancer').first().click();
     await expect(hote).toHaveURL(/#\/host\//);
     // Lu à l'écran, comme le ferait un joueur.
     const affiche = hote.getByText(/^\d{4}\s?\d{4}$/);
@@ -82,16 +102,16 @@ const test = base.extend<{ modes: string[]; partie: Partie }>({
     await jouer({
       hote,
       pin,
+      ouvrir,
       rejoindre: async (pseudo, equipe) => {
         const joueur = await ouvrir();
         await joueur.goto(`/#/join?pin=${pin}`);
         await joueur.getByLabel('Ton pseudo').fill(pseudo);
         await bouton(joueur, 'Entrer dans la partie').click();
         if (equipe) await bouton(joueur, equipe).click();
-        await expect(joueur.getByText(`Bienvenue ${pseudo} !`)).toBeVisible();
-        await expect(
-          hote.getByRole('button', { name: `Exclure ${pseudo}` })
-        ).toBeVisible();
+        // Inscrit au serveur : l'accueil au salon, un retardataire ne le voit pas.
+        await expect(joueur).toHaveURL(/#\/play\//);
+        await expect.poll(() => ficheServeur(hote, pseudo)).toBeTruthy();
         return joueur;
       },
     });
@@ -396,7 +416,7 @@ test("l'écran projeté montre tout, même les contenus les plus longs", async (
   await formats();
 
   await bouton(hote, 'Démarrer la partie').click();
-  await expect(ecran.getByText('Question 1/5')).toBeVisible();
+  await expect(ecran.getByText('Canberra')).toBeVisible();
   const phrase = 'Une phrase assez longue pour remplir plusieurs lignes ';
   await ecrireServeur(hote, 'current', {
     prompt: `${phrase.repeat(5)}FIN`,
@@ -615,4 +635,182 @@ test('un joueur exclu ne revient pas, et on joue sans lui', async ({
     timeout: 5_000,
   });
   await expect(hote.getByRole('listitem').getByText('Bob')).toBeHidden();
+});
+
+test.describe('réponses libres et sondage', () => {
+  test.use({
+    quiz: {
+      id: 'libre',
+      title: 'Libre et sondage',
+      questions: [
+        {
+          id: 'pays',
+          type: 'free_text',
+          prompt: 'De quel pays Amsterdam est-elle la capitale ?',
+          timeLimitMs: 60_000,
+          basePoints: 1000,
+          acceptedAnswers: ['Pays-Bas'],
+          caseSensitive: false,
+        },
+        {
+          id: 'gout',
+          type: 'poll',
+          prompt: 'Plutôt mer ou montagne ?',
+          timeLimitMs: 60_000,
+          options: [
+            { id: 'mer', label: 'Mer' },
+            { id: 'montagne', label: 'Montagne' },
+          ],
+        },
+      ],
+    },
+  });
+
+  test('une faute passe, l’hôte accepte un synonyme, un vote ne vaut rien', async ({
+    partie,
+  }) => {
+    const { hote, rejoindre } = partie;
+    const joueurs = {
+      Alice: await rejoindre('Alice'),
+      Bob: await rejoindre('Bob'),
+      Chloé: await rejoindre('Chloé'),
+    };
+    const repondre = async (page: Page, texte: string) => {
+      await page.getByPlaceholder('Ta réponse…').fill(texte);
+      await bouton(page, 'Envoyer').click();
+    };
+    await bouton(hote, 'Démarrer la partie').click();
+    await repondre(joueurs.Alice, 'pays bsa');
+    await repondre(joueurs.Bob, 'Hollande');
+    await repondre(joueurs.Chloé, 'Suède');
+
+    await expect(joueurs.Alice.getByText('Bonne réponse !')).toBeVisible();
+    await expect(joueurs.Bob.getByText('Raté !')).toBeVisible();
+    await expect(joueurs.Bob.getByText('Tu es 2e · 0 pts')).toBeVisible();
+    await expect(
+      hote.getByText('Réponse attendue : « Pays-Bas »')
+    ).toBeVisible();
+
+    // L'hôte juge : le synonyme compte, avec les points du moment.
+    await bouton(hote, 'Accepter « Hollande »').click();
+    await expect(joueurs.Bob.getByText('Bonne réponse !')).toBeVisible();
+    await expect(
+      joueurs.Bob.getByText(/^Tu es (1er|2e) · [1-9]\d* pts$/)
+    ).toBeVisible();
+    await expect(joueurs.Chloé.getByText('Raté !')).toBeVisible();
+    await expect(bouton(hote, 'Accepter « Hollande »')).toBeHidden();
+    await expect(bouton(hote, 'Accepter « Suède »')).toBeVisible();
+
+    const total = async (nom: string) =>
+      hote.getByRole('listitem').filter({ hasText: nom }).innerText();
+    const avant = await total('Alice');
+    await bouton(hote, 'Question suivante').click();
+    for (const page of Object.values(joueurs))
+      await bouton(page, 'Mer').click();
+    await expect(joueurs.Alice.getByText(/Merci pour ton vote/)).toBeVisible();
+    await expect(hote.getByRole('img', { name: 'Bonne réponse' })).toHaveCount(
+      0
+    );
+    expect(await total('Alice')).toBe(avant);
+  });
+
+  test('sauvegardés en ligne, les quiz reviennent sur un autre appareil', async ({
+    partie,
+  }) => {
+    const { hote, ouvrir } = partie;
+    await hote.goto('/#/create');
+    await hote.getByText('Sauvegarder mes quiz en ligne').click();
+    await bouton(hote, 'Sauvegarder en ligne').click();
+    const code = await hote.locator('code').innerText();
+    expect(code).toMatch(/^[\w-]{22}$/);
+
+    // La collection se lit sans compte : rien du quiz ne doit y paraître.
+    const publique = await fetch(
+      'http://127.0.0.1:8080/v1/projects/demo-mister-qowa/databases/(default)/documents/quizzes'
+    );
+    const contenu = await publique.text();
+    expect(contenu).toContain('sealed');
+    for (const secret of [code, 'Pays-Bas', 'Amsterdam'])
+      expect(contenu).not.toContain(secret);
+
+    // La copie suit les changements, sans rien redemander.
+    await hote.getByRole('button', { name: 'Dupliquer' }).first().click();
+    const ailleurs = await ouvrir();
+    await expect(async () => {
+      await ailleurs.goto('/#/create');
+      await ailleurs.getByText('Sauvegarder mes quiz en ligne').click();
+      await ailleurs.getByLabel('Code de récupération').fill(code);
+      await bouton(ailleurs, 'Récupérer des quiz').click();
+      await expect(ailleurs.getByText('Libre et sondage (copie)')).toBeVisible({
+        timeout: 3_000,
+      });
+    }).toPass();
+    await expect(
+      ailleurs.getByText('Libre et sondage', { exact: true })
+    ).toHaveCount(1);
+  });
+});
+
+test('un retardataire joue la question en cours, sous un pseudo libre', async ({
+  partie,
+}) => {
+  const { hote, pin, ouvrir, rejoindre } = partie;
+  const alice = await rejoindre('Alice');
+  await rejoindre('Bob');
+
+  // « 3, 2, 1 » d'abord : la question n'est ni affichée ni publiée.
+  await bouton(hote, 'Démarrer la partie').click();
+  await expect(alice.getByText('Prêts ?')).toBeVisible();
+  await expect(bouton(alice, 'Canberra')).toBeHidden();
+  await expect(bouton(alice, 'Canberra')).toBeVisible();
+
+  const chloe = await ouvrir();
+  await chloe.goto(`/#/join?pin=${pin}`);
+  await chloe.getByLabel('Ton pseudo').fill('alice');
+  await bouton(chloe, 'Entrer dans la partie').click();
+  await expect(chloe.getByText(/Ce pseudo est déjà pris/)).toBeVisible();
+  await chloe.getByLabel('Ton pseudo').fill('Chloé');
+  await bouton(chloe, 'Entrer dans la partie').click();
+  await bouton(chloe, 'Canberra').click();
+  await expect(hote.getByText('1/3 ont répondu')).toBeVisible();
+
+  // Exclue en pleine question, sa réponse ne compte plus.
+  await hote.getByText('Joueurs (3) et code d’entrée').click();
+  await bouton(hote, 'Exclure Chloé').click();
+  await hote.getByRole('dialog').getByText('Exclure', { exact: true }).click();
+  await expect(
+    chloe.getByText('Tu as été retiré', { exact: true })
+  ).toBeVisible();
+  await expect(hote.getByText('0/2 ont répondu')).toBeVisible();
+  await bouton(alice, 'Canberra').click();
+  await bouton(hote, 'Clore maintenant').click();
+  await expect(alice.getByText(/^Tu es 1er · /)).toBeVisible();
+  await expect(
+    hote.getByRole('listitem').filter({ hasText: 'Chloé' })
+  ).toHaveCount(0);
+});
+
+test('les joueurs savent quand l’hôte s’absente, puis ferme la salle', async ({
+  partie,
+}) => {
+  const { hote, rejoindre } = partie;
+  const alice = await rejoindre('Alice');
+  await rejoindre('Bob');
+  const absent = alice.getByText(/L’hôte n’est plus là/);
+
+  await bouton(hote, 'Démarrer la partie').click();
+  await expect(bouton(alice, 'Canberra')).toBeVisible();
+  await expect(absent).toBeHidden();
+  await hote.context().setOffline(true);
+  await expect(absent).toBeVisible();
+  await hote.context().setOffline(false);
+  await expect(absent).toBeHidden();
+
+  // Il passe par l'accueil, et ferme de là.
+  await hote.goto('/#/');
+  await expect(absent).toBeVisible();
+  await bouton(hote, 'Quitter cette partie').click();
+  await bouton(hote, 'Fermer la partie').click();
+  await expect(alice.getByText('Partie terminée')).toBeVisible();
+  await expect(alice.getByText('L’hôte a fermé la salle.')).toBeVisible();
 });
