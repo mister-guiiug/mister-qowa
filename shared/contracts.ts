@@ -137,6 +137,8 @@ export const playerRevealSchema = z.object({
   awarded: z.number().int().nonnegative(),
   responseTimeMs: z.number().int().nonnegative(),
   total: z.number().int().nonnegative(),
+  /** Série AVANT la question : pour recompter une réponse acceptée après coup. */
+  streakBefore: z.number().int().nonnegative().optional(),
 });
 export type PlayerReveal = z.infer<typeof playerRevealSchema>;
 

@@ -253,6 +253,9 @@ export const es = {
   'host.leaderboardTitle': 'Clasificación',
   'host.survivorsLine': v =>
     `💀 ${v.n} jugador${cons(Number(v.n))} sigue${s(Number(v.n))} en juego`,
+  'host.freeAnswers': 'Respuestas de los jugadores',
+  'host.accept': 'Aceptar',
+  'host.acceptAria': v => `Aceptar «${v.answer}»`,
   'host.nextQuestion': 'Siguiente pregunta',
   'host.endPodium': 'Terminar y podio',
   'host.podiumTitle': 'Podio 🎉',

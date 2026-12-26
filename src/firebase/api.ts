@@ -44,10 +44,11 @@ import {
   eliminateAfterRound,
   type RoundAnswer,
   buildRanking,
+  acceptLate,
   type PlayerLite,
 } from '@shared/round';
-import { publicQuestionFields } from '@shared/game';
-import type { Player, Quiz, Score } from '@shared/contracts';
+import { isCorrect, publicQuestionFields } from '@shared/game';
+import type { Player, PlayerReveal, Quiz, Score } from '@shared/contracts';
 import { generateCode } from '@mister-guiiug/dev-pwa-config/pairing';
 import { AppError } from '../lib/appError';
 import { reportError } from '../lib/report';
@@ -78,6 +79,27 @@ async function hostWrite<T>(label: string, fn: () => Promise<T>): Promise<T> {
       throw second instanceof Error ? second : new Error(String(second));
     }
   }
+}
+
+/** Les classements à publier, joueurs et équipes, d'après les scores. */
+function standings(
+  sessionId: string,
+  scores: Record<string, Score>,
+  players: Record<string, PlayerLite>,
+  teams: Team[] | null | undefined
+): Record<string, unknown> {
+  return {
+    [leaderboardPath(sessionId)]: buildRanking(scores, players),
+    ...(teams?.length
+      ? {
+          [teamLeaderboardPath(sessionId)]: teamStandings(
+            teams,
+            scores,
+            players
+          ),
+        }
+      : {}),
+  };
 }
 
 /* ---------- host ---------- */
@@ -237,17 +259,68 @@ export async function closeQuestion(
         q.explanation.trim();
     }
   }
-  updates[leaderboardPath(sessionId)] = buildRanking(scores, players);
-  const teams = meta?.teams;
-  if (teams?.length) {
-    updates[teamLeaderboardPath(sessionId)] = teamStandings(
-      teams,
-      scores,
-      players
-    );
-  }
+  Object.assign(updates, standings(sessionId, scores, players, meta?.teams));
   updates[statePath(sessionId)] = 'LEADERBOARD';
   await hostWrite('closeQuestion', () => update(ref(db), updates));
+}
+
+/**
+ * L'hôte accepte une réponse libre comptée fausse : elle rejoint les réponses
+ * acceptées, et tous ceux qu'elle rend justes reçoivent leurs points. Rend le
+ * quiz complété, pour que les statistiques et la revanche en tiennent compte.
+ */
+export async function acceptAnswer(
+  sessionId: string,
+  quiz: Quiz,
+  index: number,
+  choice: string
+): Promise<Quiz> {
+  const db = getDb();
+  const old = quiz.questions[index];
+  if (old?.type !== 'free_text') return quiz;
+  const q = { ...old, acceptedAnswers: [...old.acceptedAnswers, choice] };
+  const [stateSnap, ansSnap, scoresSnap, playersSnap, teamsSnap] =
+    await Promise.all([
+      get(ref(db, statePath(sessionId))),
+      get(ref(db, answersQuestionPath(sessionId, q.id))),
+      get(ref(db, scoresPath(sessionId))),
+      get(ref(db, playersPath(sessionId))),
+      get(ref(db, `${metaPath(sessionId)}/teams`)),
+    ]);
+  // Une fois la question suivante lancée, les séries ont continué sans elle.
+  if (stateSnap.val() !== 'LEADERBOARD') return quiz;
+  const scores = (scoresSnap.val() ?? {}) as Record<string, Score>;
+  const players = (playersSnap.val() ?? {}) as Record<string, PlayerLite>;
+  const right = new Set<string>();
+  for (const shard of Object.values(
+    (ansSnap.val() ?? {}) as Record<string, Record<string, AnswerNode>>
+  ))
+    for (const [pid, a] of Object.entries(shard))
+      if (scores[pid] && isCorrect(q, a.choice)) right.add(pid);
+
+  const updates: Record<string, unknown> = {};
+  await Promise.all(
+    [...right].map(async pid => {
+      const path = playerRevealPath(sessionId, q.id, pid);
+      const reveal = (await get(ref(db, path))).val() as PlayerReveal | null;
+      const score = scores[pid];
+      // Déjà juste, ou spectateur : rien à rendre.
+      if (!reveal || reveal.correct || !score) return;
+      const fixed = acceptLate(q, reveal, score, STREAK_BONUS_PCT);
+      scores[pid] = fixed.score;
+      updates[scorePath(sessionId, pid)] = fixed.score;
+      updates[path] = fixed.reveal;
+    })
+  );
+  Object.assign(
+    updates,
+    standings(sessionId, scores, players, teamsSnap.val() as Team[] | null)
+  );
+  await hostWrite('acceptAnswer', () => update(ref(db), updates));
+  return {
+    ...quiz,
+    questions: quiz.questions.map((x, i) => (i === index ? q : x)),
+  };
 }
 
 export async function endGame(sessionId: string, quiz?: Quiz): Promise<void> {

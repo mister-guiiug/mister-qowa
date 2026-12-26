@@ -25,6 +25,7 @@ import {
 } from '../hooks/useServerTime';
 import { useAsyncAction } from '../hooks/useAsyncAction';
 import { feedback } from '../lib/feedback';
+import { FreeAnswers } from '../components/FreeAnswers';
 import { AnswerDistribution } from '../components/AnswerDistribution';
 import { answerStyle } from '../components/answerStyles';
 import { JoinQr } from '../components/JoinQr';
@@ -37,6 +38,7 @@ import {
   sendReaction,
   skipQuestion,
   restartSession,
+  acceptAnswer,
   closeSession,
   keepHostPresent,
   kickPlayer,
@@ -543,6 +545,28 @@ export function Host() {
               byChoice={stats.byChoice}
               total={stats.count}
               correctId={correctId}
+            />
+          ) : null}
+          {curQ?.type === 'free_text' && current ? (
+            <FreeAnswers
+              question={curQ}
+              answers={stats.choices}
+              disabled={busy || !guard.allowed}
+              onAccept={text =>
+                void act(async () => {
+                  const fixed = await acceptAnswer(
+                    sessionId,
+                    quiz,
+                    current.index,
+                    text
+                  );
+                  setHost({
+                    sessionId,
+                    pin: pin ?? metaPin ?? '',
+                    quiz: fixed,
+                  });
+                })
+              }
             />
           ) : null}
           {eliminationMode ? (

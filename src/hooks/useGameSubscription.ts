@@ -261,9 +261,16 @@ export interface AnswerStats {
   byChoice: Record<string, number>;
   /** Joueurs ayant répondu. */
   uids: string[];
+  /** Ce que chacun a répondu, dans l'ordre de `uids`. */
+  choices: string[];
 }
 
-const NO_ANSWERS: AnswerStats = { count: 0, byChoice: {}, uids: [] };
+const NO_ANSWERS: AnswerStats = {
+  count: 0,
+  byChoice: {},
+  uids: [],
+  choices: [],
+};
 
 /** Stats de réponses de la question courante (HOST uniquement — lit /answers). */
 export function useAnswerStats(
@@ -288,15 +295,20 @@ export function useAnswerStats(
           Record<string, { choice: string }>
         >;
         const byChoice: Record<string, number> = {};
-        const seen = new Set<string>();
+        const seen = new Map<string, string>();
         for (const shard of Object.values(shards)) {
           for (const [pid, a] of Object.entries(shard)) {
             if (seen.has(pid)) continue;
-            seen.add(pid);
+            seen.set(pid, a.choice);
             byChoice[a.choice] = (byChoice[a.choice] ?? 0) + 1;
           }
         }
-        setStats({ count: seen.size, byChoice, uids: [...seen] });
+        setStats({
+          count: seen.size,
+          byChoice,
+          uids: [...seen.keys()],
+          choices: [...seen.values()],
+        });
       },
       err => reportError(err, { type: 'rtdb', path: 'answers' })
     );

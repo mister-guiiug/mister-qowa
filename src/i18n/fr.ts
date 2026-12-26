@@ -252,6 +252,9 @@ export const fr = {
   'leaderboard.eliminated': 'Éliminé',
   'host.survivorsLine': v =>
     `💀 ${v.n} joueur${frPlural(Number(v.n))} encore en lice`,
+  'host.freeAnswers': 'Réponses des joueurs',
+  'host.accept': 'Accepter',
+  'host.acceptAria': v => `Accepter « ${v.answer} »`,
   'host.nextQuestion': 'Question suivante',
   'host.endPodium': 'Terminer & podium',
   'host.podiumTitle': 'Podium 🎉',
