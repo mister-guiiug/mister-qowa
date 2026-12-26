@@ -20,6 +20,7 @@ import {
   pinIndexPath,
   sessionPath,
   metaPath,
+  hostLeftAtPath,
   statePath,
   currentPath,
   playerPath,
@@ -524,6 +525,49 @@ export async function closeSession(
   const updates: Record<string, unknown> = { [sessionPath(sessionId)]: null };
   if (pin) updates[pinIndexPath(pin)] = null;
   await update(ref(getDb()), updates);
+}
+
+/**
+ * Signale aux joueurs que l'hôte n'est plus là : c'est son écran qui fait avancer
+ * la partie, et sans lui elle resterait figée sans un mot. Le SERVEUR date son
+ * départ à la déconnexion ; quitter l'écran d'animation compte aussi. Rend la
+ * fonction d'arrêt.
+ */
+export function keepHostPresent(sessionId: string): () => void {
+  const leftRef = ref(getDb(), hostLeftAtPath(sessionId));
+  let connected = false;
+  const ignore = (e: unknown) =>
+    // Attendu quand la salle vient d'être fermée : il n'y a plus rien à dater.
+    log.warn('[presence] hôte non signalé', { error: e });
+  const offConnected = onValue(ref(getDb(), '.info/connected'), snap => {
+    connected = snap.val() === true;
+    if (!connected) return;
+    onDisconnect(leftRef).set(serverTimestamp()).catch(ignore);
+    set(leftRef, null).catch(ignore);
+  });
+  // Un second onglet de l'hôte qui se ferme le dirait parti : on le dément.
+  const offLeft = onValue(leftRef, snap => {
+    if (snap.exists() && connected) set(leftRef, null).catch(ignore);
+  });
+  return () => {
+    offConnected();
+    offLeft();
+    onDisconnect(leftRef).cancel().catch(ignore);
+    set(leftRef, serverTimestamp()).catch(ignore);
+  };
+}
+
+/** Le joueur s'en va pour de bon : au salon il disparaît, en jeu on ne l'attend plus. */
+export async function leaveSession(sessionId: string): Promise<void> {
+  const user = await ensureAuth();
+  const db = getDb();
+  const inLobby = (await get(ref(db, statePath(sessionId)))).val() === 'LOBBY';
+  if (inLobby) await set(ref(db, playerPath(sessionId, user.uid)), null);
+  else
+    await set(
+      ref(db, playerLastSeenPath(sessionId, user.uid)),
+      serverTimestamp()
+    );
 }
 
 /** Exclut un joueur (host) : retire son nœud et le bannit (anti re-join). */

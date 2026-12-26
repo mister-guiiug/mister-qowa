@@ -61,6 +61,7 @@ export function Play() {
     explanation,
     kicked,
     paused,
+    hostAway,
     leaderboard,
     score,
   } = usePlayerView(sessionId ?? null, uid, inscription);
@@ -89,7 +90,10 @@ export function Play() {
     setLastState(state);
     setWaitedTooLong(false);
   }
-  const notFound = !state && waitedTooLong;
+  // Une salle qu'on a vue vivre et qui disparaît a été fermée : inutile d'attendre.
+  const [seen, setSeen] = useState(false);
+  if (state && !seen) setSeen(true);
+  const notFound = !state && (seen || waitedTooLong);
 
   // Session injoignable après un délai : sortie de secours plutôt qu'un spinner figé.
   useEffect(() => {
@@ -190,8 +194,12 @@ export function Play() {
       <Screen className="justify-center">
         {notFound ? (
           <div className="flex flex-col items-center gap-4 text-center">
-            <p className="font-display text-2xl">{t('common.notFound')}</p>
-            <p className="text-white/60">{t('common.sessionGone')}</p>
+            <p className="font-display text-2xl">
+              {t(seen ? 'play.closed' : 'common.notFound')}
+            </p>
+            <p className="text-white/60">
+              {t(seen ? 'play.closedMsg' : 'common.sessionGone')}
+            </p>
             <Button
               variant="ghost"
               onClick={() => {
@@ -223,6 +231,14 @@ export function Play() {
   return (
     <Screen>
       <FloatingReactions items={reactions} />
+      {hostAway && state !== 'PODIUM' ? (
+        <p
+          role="status"
+          className="mb-4 rounded-xl bg-amber-500/20 px-4 py-2 text-center text-sm text-amber-100"
+        >
+          {t('play.hostAway')}
+        </p>
+      ) : null}
       {state === 'LOBBY' ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
           <p className="font-display text-2xl">

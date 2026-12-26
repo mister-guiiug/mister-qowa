@@ -30,6 +30,9 @@ export const en = {
     'Real-time interactive quizzes. Answer fast, climb the leaderboard.',
   'home.resume': 'Resume game',
   'home.quit': 'Leave this game',
+  'home.closeTitle': 'Close the game?',
+  'home.closeMsg': 'You are the host: it will end for every player.',
+  'home.closeConfirm': 'Close the game',
   'home.host': 'Host a quiz',
   'home.join': 'Join a game',
   'home.solo': 'Play solo',
@@ -197,6 +200,10 @@ export const en = {
   // player (Play)
   'play.kicked': 'You’ve been removed',
   'play.kickedMsg': 'The host removed you from this game.',
+  'play.hostAway':
+    'The host has left. The game will resume when they are back.',
+  'play.closed': 'Game over',
+  'play.closedMsg': 'The host closed the room.',
   'play.welcome': v => `Welcome ${v.pseudo}!`,
   'play.waiting': 'Waiting for the host to start…',
   'play.pauseBadge': '⏸ Paused',

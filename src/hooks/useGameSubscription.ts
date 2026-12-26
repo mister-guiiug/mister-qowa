@@ -16,6 +16,7 @@ import {
   playerRevealPath,
   revealPath,
   metaPath,
+  hostLeftAtPath,
   answersQuestionPath,
   reactionsPath,
   teamLeaderboardPath,
@@ -96,7 +97,25 @@ export interface PlayerView {
   kicked: boolean;
   /** Question en pause (réponses bloquées côté serveur). */
   paused: boolean;
+  /** L'hôte n'est plus à son écran : la partie n'avance plus. */
+  hostAway: boolean;
   leaderboard: LeaderboardEntry[];
+}
+
+/** Recharger sa page n'est pas partir : on laisse à l'hôte le temps de revenir. */
+const HOST_AWAY_GRACE_MS = 3000;
+
+function useHostAway(sessionId: string | null): boolean {
+  const leftAt = useRtdbValue<number>(
+    sessionId ? hostLeftAtPath(sessionId) : null
+  );
+  const [confirmed, setConfirmed] = useState<number | undefined>(undefined);
+  useEffect(() => {
+    if (leftAt === undefined) return;
+    const id = setTimeout(() => setConfirmed(leftAt), HOST_AWAY_GRACE_MS);
+    return () => clearTimeout(id);
+  }, [leftAt]);
+  return leftAt !== undefined && confirmed === leftAt;
 }
 
 export function usePlayerView(
@@ -139,6 +158,7 @@ export function usePlayerView(
   const paused = useRtdbValue<boolean>(
     sessionId ? `${metaPath(sessionId)}/paused` : null
   );
+  const hostAway = useHostAway(sessionId);
   return {
     state,
     current,
@@ -147,6 +167,7 @@ export function usePlayerView(
     correctChoice,
     explanation,
     kicked: kicked === true,
+    hostAway,
     paused: paused === true,
     leaderboard: asArray<LeaderboardEntry>(leaderboardRaw),
   };

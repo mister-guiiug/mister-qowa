@@ -18,7 +18,7 @@ import { Screen, BackButton, Button, Card, Spinner } from '../lib/ui';
 import { ConfirmDialog } from '@mister-guiiug/dev-pwa-config/react/confirm-dialog';
 import { DEMO_QUIZZES } from '@shared/seed';
 import type { Quiz } from '@shared/contracts';
-import { createSession } from '../firebase/api';
+import { closeSession, createSession } from '../firebase/api';
 import { useGameStore } from '../store/gameStore';
 import { useQuizLibrary } from '../store/quizStore';
 import {
@@ -66,6 +66,10 @@ export function Create() {
     setBusy(quiz.id);
     setError(null);
     try {
+      // Une salle à la fois : la précédente resterait ouverte, son code occupé.
+      const last = useGameStore.getState();
+      if (last.role === 'host' && last.sessionId)
+        closeSession(last.sessionId, last.pin).catch(() => undefined);
       const { sessionId, pin } = await createSession(
         quiz,
         teamMode ? makeTeams(teamCount) : undefined,

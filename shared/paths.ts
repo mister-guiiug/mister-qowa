@@ -8,6 +8,9 @@ export const pinIndexPath = (pin: string) => `pins/${pin}`;
 
 export const sessionPath = (sid: string) => `sessions/${sid}`;
 export const metaPath = (sid: string) => `sessions/${sid}/meta`;
+/** Heure à laquelle l'hôte a quitté l'écran d'animation ; absent s'il y est. */
+export const hostLeftAtPath = (sid: string) =>
+  `sessions/${sid}/meta/hostLeftAt`;
 export const statePath = (sid: string) => `sessions/${sid}/state`;
 export const currentPath = (sid: string) => `sessions/${sid}/current`;
 

@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { GESTES, trackEvent } from '@mister-guiiug/dev-pwa-config/analytics';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Screen, BackButton, Button } from '../lib/ui';
-import { lookupSession, joinSession } from '../firebase/api';
+import { closeSession, lookupSession, joinSession } from '../firebase/api';
 import { useGameStore } from '../store/gameStore';
 import { useProfile } from '../store/profileStore';
 import { PIN_LENGTH, MAX_PSEUDO_LEN } from '@shared/gameState';
@@ -46,6 +46,10 @@ export function Join() {
         teamId,
         avatar
       );
+      // Un hôte qui rejoint une autre partie abandonne la sienne : on la ferme.
+      const last = useGameStore.getState();
+      if (last.role === 'host' && last.sessionId)
+        closeSession(last.sessionId, last.pin).catch(() => undefined);
       setPlayer({ sessionId, pin, player });
       setIdentity(pseudo.trim(), avatar); // mémorise pour la prochaine fois
       /*

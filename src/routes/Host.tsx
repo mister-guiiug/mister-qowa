@@ -38,6 +38,7 @@ import {
   skipQuestion,
   restartSession,
   closeSession,
+  keepHostPresent,
   kickPlayer,
   pauseQuestion,
   replayQuestion,
@@ -108,6 +109,12 @@ export function Host() {
   const stats = useAnswerStats(sessionId ?? null, current?.questionId ?? null);
   const reactions = useReactions(sessionId ?? null);
   const teamStandings = useTeamLeaderboard(sessionId ?? null);
+
+  useEffect(() => {
+    if (sessionId && state) return keepHostPresent(sessionId);
+    // Seule compte l'EXISTENCE de la salle, pas l'étape de la partie.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionId, !state]);
 
   // Un écran d'hôte qui s'éteint gèle la partie : c'est lui qui la fait avancer.
   useWakeLock(!!state && state !== 'PODIUM');

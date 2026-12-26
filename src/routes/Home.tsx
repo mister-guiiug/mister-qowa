@@ -17,6 +17,7 @@ import { LabelsProvider } from '@mister-guiiug/dev-pwa-config/react/labels';
 import { useGameStore } from '../store/gameStore';
 import { useProfile } from '../store/profileStore';
 import { BADGE_EMOJI } from '../lib/profile';
+import { ConfirmDialog } from '@mister-guiiug/dev-pwa-config/react/confirm-dialog';
 import { useLang, useT } from '../i18n';
 
 export function Home() {
@@ -60,7 +61,23 @@ export function Home() {
     enCours && ciblePendante === to ? true : undefined;
   const role = useGameStore(s => s.role);
   const sessionId = useGameStore(s => s.sessionId);
+  const pin = useGameStore(s => s.pin);
   const reset = useGameStore(s => s.reset);
+  const [askClose, setAskClose] = useState(false);
+  /** Quitter se dit aussi au serveur : sinon les autres attendent quelqu'un. */
+  const quit = () => {
+    setAskClose(false);
+    reset();
+    if (!sessionId) return;
+    void import('../firebase/api')
+      .then(api =>
+        role === 'host'
+          ? api.closeSession(sessionId, pin)
+          : api.leaveSession(sessionId)
+      )
+      // La salle n'existe peut-être déjà plus ; ici, elle est oubliée.
+      .catch(() => undefined);
+  };
   const profile = useProfile(s => s.profile);
   const resumePath =
     role && sessionId
@@ -112,11 +129,23 @@ export function Home() {
           </Button>
           <button
             type="button"
-            onClick={reset}
+            onClick={() => (role === 'host' ? setAskClose(true) : quit())}
             className="min-h-11 px-4 text-sm text-white/50 hover:text-white/70"
           >
             {t('home.quit')}
           </button>
+          {askClose ? (
+            <ConfirmDialog
+              open
+              title={t('home.closeTitle')}
+              message={t('home.closeMsg')}
+              confirmLabel={t('home.closeConfirm')}
+              cancelLabel={t('common.cancel')}
+              destructive
+              onConfirm={quit}
+              onCancel={() => setAskClose(false)}
+            />
+          ) : null}
         </div>
       ) : null}
 
