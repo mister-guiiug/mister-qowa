@@ -7,7 +7,7 @@ Membre de la famille `miss-*`/`mister-*` (owner GitHub **mister-guiiug**).
   (`https://mister-guiiug.github.io/mister-qowa/`), via `@mister-guiiug/dev-pwa-config`.
 - **Backend** : Firebase **Spark (gratuit, sans Cloud Functions)** : **Realtime Database** (état de jeu live),
   **Firestore** (historique des parties hébergées, pseudos des joueurs compris), **Storage** (images des questions,
-  lisibles par tous) et **Auth** (invité anonyme, pour l'hôte comme pour les joueurs ; il n'y a pas de connexion
+  lisibles par tous ; ajout masqué tant que le projet n'a pas de bucket, réservé à l'offre payante) et **Auth** (invité anonyme, pour l'hôte comme pour les joueurs ; il n'y a pas de connexion
   Google). Autorité côté **host** : le host détient le quiz localement (la bonne réponse et l'explication ne sont
   publiées qu'à la clôture de la question) et calcule les scores ; les **Security Rules** garantissent que seul le
   host écrit l'état/scores, que `/answers` n'est lisible que par le host, et qu'un joueur n'écrit que sa propre

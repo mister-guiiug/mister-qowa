@@ -32,7 +32,7 @@ VITE_FIREBASE_API_KEY=...
 VITE_FIREBASE_AUTH_DOMAIN=mister-qowa.firebaseapp.com
 VITE_FIREBASE_PROJECT_ID=mister-qowa
 VITE_FIREBASE_DATABASE_URL=https://mister-qowa-default-rtdb.europe-west1.firebasedatabase.app
-VITE_FIREBASE_STORAGE_BUCKET=mister-qowa.appspot.com
+VITE_FIREBASE_STORAGE_BUCKET=          # vide : pas d'ajout d'image (voir §5)
 VITE_FIREBASE_MESSAGING_SENDER_ID=...
 VITE_FIREBASE_APP_ID=...
 VITE_USE_EMULATOR=0
@@ -98,8 +98,9 @@ Le job `rules` de `deploy.yml` publie les règles de la Realtime Database et de 
 pour les seules règles. C'est pourquoi l'accès est réservé à `main`, que protègent les contrôles obligatoires.
 
 Les règles de Storage ne sont pas publiées : Firebase réserve Storage à l'offre payante, le projet n'a
-donc pas de bucket, et la publication échouerait en bloc. L'ajout d'images aux questions ne marche pas
-en production pour la même raison.
+donc pas de bucket, et la publication échouerait en bloc. Pour la même raison, l'éditeur ne propose pas
+d'ajouter une image tant que `VITE_FIREBASE_STORAGE_BUCKET` est vide. Pour le rétablir : créer le bucket,
+publier `storage.rules`, puis mettre son nom dans `.env.production`.
 
 ## 6. Jouer
 
