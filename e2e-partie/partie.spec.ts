@@ -777,7 +777,7 @@ test('un retardataire joue la question en cours, sous un pseudo libre', async ({
   // Exclue en pleine question, sa réponse ne compte plus.
   await hote.getByText('Joueurs (3) et code d’entrée').click();
   await bouton(hote, 'Exclure Chloé').click();
-  await hote.getByRole('dialog').getByText('Exclure', { exact: true }).click();
+  await bouton(hote, 'Exclure').click();
   await expect(
     chloe.getByText('Tu as été retiré', { exact: true })
   ).toBeVisible();
@@ -803,7 +803,8 @@ test('les joueurs savent quand l’hôte s’absente, puis ferme la salle', asyn
   await expect(alice.getByText('Prêts ?')).toBeVisible();
   await expect(absent).toBeHidden();
   await hote.context().setOffline(true);
-  await expect(absent).toBeVisible();
+  // Le serveur doit constater la coupure, puis l'écran patiente 3 s.
+  await expect(absent).toBeVisible({ timeout: 20_000 });
   await expect(bouton(alice, 'Canberra')).toBeHidden();
   await hote.context().setOffline(false);
   await expect(bouton(alice, 'Canberra')).toBeVisible();
