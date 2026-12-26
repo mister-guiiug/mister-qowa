@@ -686,7 +686,10 @@ test.describe('réponses libres et sondage', () => {
 
     await expect(joueurs.Alice.getByText('Bonne réponse !')).toBeVisible();
     await expect(joueurs.Bob.getByText('Raté !')).toBeVisible();
-    await expect(joueurs.Bob.getByText('Tu es 2e · 0 pts')).toBeVisible();
+    // À égalité avec Chloé : l'un ou l'autre peut être 2e.
+    await expect(
+      joueurs.Bob.getByText(/^Tu es (2e|3e) · 0 pts$/)
+    ).toBeVisible();
     await expect(
       hote.getByText('Réponse attendue : « Pays-Bas »')
     ).toBeVisible();
