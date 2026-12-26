@@ -14,6 +14,19 @@ export const GAME_STATES = [
 ] as const;
 export type GameState = (typeof GAME_STATES)[number];
 
+/**
+ * Peut-on entrer dans la partie ? Les retardataires sont admis jusqu'au podium,
+ * sauf en élimination : arriver tard y tiendrait lieu de survie.
+ */
+export function joinRefusal(
+  state: unknown,
+  elimination: boolean
+): 'err.gameStarted' | 'err.gameOver' | null {
+  if (state === 'LOBBY') return null;
+  if (!state || state === 'PODIUM' || state === 'ENDED') return 'err.gameOver';
+  return elimination ? 'err.gameStarted' : null;
+}
+
 export const QUESTION_TYPES = [
   'multiple_choice',
   'true_false',

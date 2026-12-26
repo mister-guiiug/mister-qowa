@@ -141,6 +141,30 @@ describe('joinSession sous les Security Rules', () => {
     expect(Object.keys(players)).toHaveLength(MAX_PLAYERS);
   });
 
+  it('un pseudo déjà pris est refusé, sans laisser le joueur inscrit', async () => {
+    await seedPlayers(1);
+    await expect(joinSession(PIN, ' p0 ')).rejects.toMatchObject({
+      key: 'err.pseudoTaken',
+    });
+    expect(Object.keys(await readPlayers())).toEqual(['p0']);
+    // Revenir sous son propre nom, si.
+    await joinSession(PIN, 'Alice');
+    await expect(joinSession(PIN, 'Alice')).resolves.toBeDefined();
+  });
+
+  it('un retardataire entre en cours de partie, pas en élimination', async () => {
+    await asAdmin(db =>
+      set(ref(db, `sessions/${SID}/state`), 'QUESTION_ACTIVE')
+    );
+    await expect(lookupSession(PIN)).resolves.toMatchObject({ sessionId: SID });
+    await expect(joinSession(PIN, 'Alice')).resolves.toBeDefined();
+    await asAdmin(db =>
+      set(ref(db, `sessions/${SID}/meta/eliminationMode`), true)
+    );
+    for (const essai of [() => lookupSession(PIN), () => joinSession(PIN, 'A')])
+      await expect(essai()).rejects.toMatchObject({ key: 'err.gameStarted' });
+  });
+
   it('un joueur banni est refusé avec le bon motif', async () => {
     await asAdmin(db =>
       set(ref(db, `sessions/${SID}/meta/banned/${ALICE}`), true)

@@ -265,7 +265,10 @@ export function Projection() {
       <div className="grid min-h-10 grid-cols-3 items-center">
         {footer}
         <p className="col-start-2 text-center text-2xl">
-          {t('host.answered', { count: stats.count, total: playerCount })}
+          {t('host.answered', {
+            count: stats.uids.filter(id => players[id]).length,
+            total: playerCount,
+          })}
           {eliminationMode ? t('host.inPlaySuffix', { n: survivors }) : ''}
         </p>
       </div>

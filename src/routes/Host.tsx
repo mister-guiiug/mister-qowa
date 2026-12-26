@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Navigate } from 'react-router-dom';
 import {
-  X,
   Share2,
   SkipForward,
   RefreshCw,
@@ -25,6 +24,7 @@ import {
 } from '../hooks/useServerTime';
 import { useAsyncAction } from '../hooks/useAsyncAction';
 import { feedback } from '../lib/feedback';
+import { PlayerChips, PlayersPanel } from '../components/PlayersPanel';
 import { FreeAnswers } from '../components/FreeAnswers';
 import { AnswerDistribution } from '../components/AnswerDistribution';
 import { answerStyle } from '../components/answerStyles';
@@ -271,6 +271,9 @@ export function Host() {
       </Screen>
     );
 
+  const kick = (puid: string) => void act(() => kickPlayer(sessionId, puid));
+  // Un joueur exclu après avoir répondu ne compte plus parmi les réponses.
+  const answered = stats.uids.filter(id => players[id]).length;
   const isLast = current ? current.index >= current.total - 1 : false;
   const curQ = quiz && current ? quiz.questions[current.index] : undefined;
   const correctId =
@@ -358,26 +361,7 @@ export function Host() {
           <p className="text-white/70">
             {t('host.playersConnected', { n: playerCount })}
           </p>
-          <div className="flex max-h-40 max-w-full flex-wrap justify-center gap-2 overflow-auto">
-            {Object.entries(players).map(([puid, p]) => (
-              <span
-                key={puid}
-                className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-white/10 pl-3 text-sm"
-              >
-                {p.avatar ? <span aria-hidden>{p.avatar}</span> : null}
-                <span className="truncate">{p.pseudo}</span>
-                <button
-                  type="button"
-                  {...guard.disabledProps}
-                  onClick={guard.wrap(() => void kickPlayer(sessionId, puid))}
-                  aria-label={t('host.kickAria', { pseudo: p.pseudo })}
-                  className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-white/60 hover:bg-rose-500/30 hover:text-rose-200 aria-disabled:opacity-50"
-                >
-                  <X className="size-4" />
-                </button>
-              </span>
-            ))}
-          </div>
+          <PlayerChips players={players} onKick={kick} />
           <div className="flex w-full flex-col gap-2">
             {pin ? (
               <Button full variant="ghost" onClick={() => void invite()}>
@@ -455,7 +439,7 @@ export function Host() {
             </ul>
           ) : null}
           <p className="text-center text-white/70">
-            {t('host.answered', { count: stats.count, total: playerCount })}
+            {t('host.answered', { count: answered, total: playerCount })}
             {eliminationMode ? t('host.inPlaySuffix', { n: survivors }) : ''}
           </p>
           <div className="flex flex-col gap-2">
@@ -646,6 +630,11 @@ export function Host() {
         </div>
       ) : null}
 
+      {state !== 'LOBBY' && state !== 'PODIUM' ? (
+        <div className="mt-4">
+          <PlayersPanel pin={pin} players={players} onKick={kick} />
+        </div>
+      ) : null}
       {state !== 'LOBBY' ? (
         <div className="mt-auto pt-4">
           <ReactionBar onSend={e => void sendReaction(sessionId, e)} />

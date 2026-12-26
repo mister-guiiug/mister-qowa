@@ -37,7 +37,13 @@ import {
   teamLeaderboardPath,
 } from '@shared/paths';
 import { teamStandings, type Team } from '@shared/teams';
-import { PIN_LENGTH, MAX_PLAYERS, STREAK_BONUS_PCT } from '@shared/gameState';
+import {
+  PIN_LENGTH,
+  MAX_PLAYERS,
+  STREAK_BONUS_PCT,
+  joinRefusal,
+} from '@shared/gameState';
+import { normalizeFreeText } from '@shared/normalize';
 import {
   scoreRound,
   tallyAnswers,
@@ -216,11 +222,16 @@ export async function closeQuestion(
   const meta = metaSnap.val() as {
     teams?: Team[];
     eliminationMode?: boolean;
+    banned?: Record<string, boolean>;
   } | null;
   const elimination = meta?.eliminationMode === true;
-  // Mode élimination : les joueurs hors course ne marquent plus de points.
+  // Ne marquent pas de points : les joueurs hors course (mode élimination), et
+  // un joueur exclu après avoir répondu, qui reviendrait au classement.
   const answers = Object.fromEntries(
-    [...flat].filter(([pid]) => !(elimination && scores[pid]?.eliminated))
+    [...flat].filter(
+      ([pid]) =>
+        !(elimination && scores[pid]?.eliminated) && !meta?.banned?.[pid]
+    )
   );
 
   // Cœur métier PUR (testé dans shared/round.test.ts).
@@ -403,11 +414,16 @@ export async function lookupSession(
   const db = getDb();
   const sid = (await get(ref(db, pinIndexPath(pin)))).val();
   if (!sid || typeof sid !== 'string') throw new AppError('err.pinInvalid');
-  if ((await get(ref(db, statePath(sid)))).val() !== 'LOBBY')
-    throw new AppError('err.gameStarted');
-  const meta = (await get(ref(db, metaPath(sid)))).val() as {
+  const [state, metaSnap] = await Promise.all([
+    get(ref(db, statePath(sid))),
+    get(ref(db, metaPath(sid))),
+  ]);
+  const meta = metaSnap.val() as {
     teams?: Team[];
+    eliminationMode?: boolean;
   } | null;
+  const refusal = joinRefusal(state.val(), meta?.eliminationMode === true);
+  if (refusal) throw new AppError(refusal);
   return { sessionId: sid, teams: meta?.teams ?? null };
 }
 
@@ -421,10 +437,14 @@ export async function joinSession(
   const db = getDb();
   const sid = (await get(ref(db, pinIndexPath(pin)))).val();
   if (!sid || typeof sid !== 'string') throw new AppError('err.pinInvalid');
-  const state = (await get(ref(db, statePath(sid)))).val();
-  if (state !== 'LOBBY') throw new AppError('err.gameStarted');
-  const bannedSnap = await get(ref(db, `${metaPath(sid)}/banned/${user.uid}`));
-  if (bannedSnap.exists()) throw new AppError('err.youAreBanned');
+  const [state, elimination, banned] = await Promise.all([
+    get(ref(db, statePath(sid))),
+    get(ref(db, `${metaPath(sid)}/eliminationMode`)),
+    get(ref(db, `${metaPath(sid)}/banned/${user.uid}`)),
+  ]);
+  if (banned.exists()) throw new AppError('err.youAreBanned');
+  const refusal = joinRefusal(state.val(), elimination.val() === true);
+  if (refusal) throw new AppError(refusal);
   const playerRef = ref(db, playerPath(sid, user.uid));
   const player: Player = {
     pseudo,
@@ -439,10 +459,18 @@ export async function joinSession(
   // La jauge se lit APRÈS l'inscription : les Rules réservent `players` aux
   // participants, la lire avant échoue en « Permission denied » pour tout
   // nouveau joueur. Le compte inclut donc le joueur ; en trop, il se retire.
-  const count = (await get(ref(db, playersPath(sid)))).size;
-  if (count > MAX_PLAYERS) {
+  // Même raison pour les pseudos : deux « Alice » seraient indiscernables au
+  // classement. Le dernier arrivé cède la place.
+  const all = await get(ref(db, playersPath(sid)));
+  const name = normalizeFreeText(pseudo);
+  const taken = Object.entries(
+    (all.val() ?? {}) as Record<string, Player>
+  ).some(
+    ([pid, p]) => pid !== user.uid && normalizeFreeText(p.pseudo) === name
+  );
+  if (taken || all.size > MAX_PLAYERS) {
     await set(playerRef, null);
-    throw new AppError('err.gameFull');
+    throw new AppError(taken ? 'err.pseudoTaken' : 'err.gameFull');
   }
   return { sessionId: sid, player };
 }
@@ -643,14 +671,32 @@ export async function leaveSession(sessionId: string): Promise<void> {
     );
 }
 
-/** Exclut un joueur (host) : retire son nœud et le bannit (anti re-join). */
+/**
+ * Exclut un joueur (host) : retire son nœud et le bannit (anti re-join). En
+ * jeu, son score part avec lui, et les classements déjà affichés sont refaits.
+ */
 export async function kickPlayer(
   sessionId: string,
   uid: string
 ): Promise<void> {
-  await update(ref(getDb()), {
+  const db = getDb();
+  const [scoresSnap, playersSnap, teamsSnap] = await Promise.all([
+    get(ref(db, scoresPath(sessionId))),
+    get(ref(db, playersPath(sessionId))),
+    get(ref(db, `${metaPath(sessionId)}/teams`)),
+  ]);
+  const scores = (scoresSnap.val() ?? {}) as Record<string, Score>;
+  const players = (playersSnap.val() ?? {}) as Record<string, PlayerLite>;
+  const scored = Object.keys(scores).length > 0;
+  delete scores[uid];
+  delete players[uid];
+  await update(ref(db), {
     [playerPath(sessionId, uid)]: null,
+    [scorePath(sessionId, uid)]: null,
     [`${metaPath(sessionId)}/banned/${uid}`]: true,
+    ...(scored
+      ? standings(sessionId, scores, players, teamsSnap.val() as Team[] | null)
+      : {}),
   });
 }
 

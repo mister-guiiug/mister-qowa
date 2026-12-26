@@ -234,6 +234,11 @@ export const it = {
   'host.playersConnected': v =>
     `${v.n} giocator${ei(Number(v.n))} conness${oi(Number(v.n))}`,
   'host.kickAria': v => `Rimuovi ${v.pseudo}`,
+  'host.playersPanel': v => `Giocatori (${v.n}) e codice di accesso`,
+  'host.kickTitle': v => `Rimuovere ${v.pseudo}?`,
+  'host.kickMsg':
+    'Il suo punteggio viene cancellato e non potrà rientrare in questa partita.',
+  'host.kickConfirm': 'Rimuovi',
   'host.invite': 'Invita',
   'host.projectScreen': 'Schermo proiettato',
   'host.screenBlocked':
@@ -354,6 +359,8 @@ export const it = {
   'err.noMoreQuestions': "Nessun'altra domanda.",
   'err.pinInvalid': 'PIN non valido.',
   'err.gameStarted': 'La partita è già iniziata.',
+  'err.gameOver': 'Questa partita è terminata.',
+  'err.pseudoTaken': 'Questo nickname è già in uso, scegline un altro.',
   'err.youAreBanned': 'Sei stato rimosso da questa partita.',
   'err.gameFull': 'Partita al completo.',
   'err.pickImage': "Scegli un'immagine.",

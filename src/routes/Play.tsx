@@ -70,6 +70,8 @@ export function Play() {
   const [picked, setPicked] = useState<string | null>(null);
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
+  /** Question posée sous ses yeux : un retardataire n'a pas « oublié » de répondre. */
+  const [askedKey, setAskedKey] = useState<string | null>(null);
   const [waitedTooLong, setWaitedTooLong] = useState(false);
 
   // Reset à chaque nouvelle question OU re-pose de la même (activatedAt change).
@@ -82,6 +84,9 @@ export function Play() {
     setPicked(null);
     setText('');
   }
+
+  if (state === 'QUESTION_ACTIVE' && current && askedKey !== questionKey)
+    setAskedKey(questionKey);
 
   // Idem pour le compte à rebours « session injoignable » : l'état ne porte que
   // le dépassement du délai, la condition d'affichage est dérivée.
@@ -377,7 +382,7 @@ export function Play() {
                 ) : null}
               </p>
             </div>
-          ) : picked === null ? (
+          ) : picked === null && askedKey === questionKey ? (
             <div
               role="status"
               className="rounded-3xl bg-answer-red/20 p-4 text-center sm:p-6"

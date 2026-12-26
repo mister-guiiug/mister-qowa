@@ -231,6 +231,11 @@ export const fr = {
   'host.playersConnected': v =>
     `${v.n} joueur${frPlural(Number(v.n))} connecté${frPlural(Number(v.n))}`,
   'host.kickAria': v => `Exclure ${v.pseudo}`,
+  'host.playersPanel': v => `Joueurs (${v.n}) et code d’entrée`,
+  'host.kickTitle': v => `Exclure ${v.pseudo} ?`,
+  'host.kickMsg':
+    'Son score est effacé et il ne pourra plus revenir dans cette partie.',
+  'host.kickConfirm': 'Exclure',
   'host.invite': 'Inviter',
   'host.projectScreen': 'Écran projeté',
   'host.screenBlocked':
@@ -353,6 +358,8 @@ export const fr = {
   'err.noMoreQuestions': 'Plus de questions.',
   'err.pinInvalid': 'PIN invalide.',
   'err.gameStarted': 'La partie a déjà commencé.',
+  'err.gameOver': 'Cette partie est terminée.',
+  'err.pseudoTaken': 'Ce pseudo est déjà pris, choisis-en un autre.',
   'err.youAreBanned': 'Tu as été retiré de cette partie.',
   'err.gameFull': 'Partie complète.',
   // médias / import

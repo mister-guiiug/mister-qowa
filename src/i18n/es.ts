@@ -234,6 +234,10 @@ export const es = {
   'host.playersConnected': v =>
     `${v.n} jugador${cons(Number(v.n))} conectado${s(Number(v.n))}`,
   'host.kickAria': v => `Expulsar a ${v.pseudo}`,
+  'host.playersPanel': v => `Jugadores (${v.n}) y código de acceso`,
+  'host.kickTitle': v => `¿Expulsar a ${v.pseudo}?`,
+  'host.kickMsg': 'Se borra su puntuación y no podrá volver a esta partida.',
+  'host.kickConfirm': 'Expulsar',
   'host.invite': 'Invitar',
   'host.projectScreen': 'Pantalla proyectada',
   'host.screenBlocked':
@@ -354,6 +358,8 @@ export const es = {
   'err.noMoreQuestions': 'No hay más preguntas.',
   'err.pinInvalid': 'PIN no válido.',
   'err.gameStarted': 'La partida ya ha empezado.',
+  'err.gameOver': 'Esta partida ha terminado.',
+  'err.pseudoTaken': 'Ese apodo ya está en uso, elige otro.',
   'err.youAreBanned': 'Te han expulsado de esta partida.',
   'err.gameFull': 'Partida completa.',
   'err.pickImage': 'Elige una imagen.',

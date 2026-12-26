@@ -235,6 +235,11 @@ export const de = {
   'host.resultTitle': 'Mister-Qowa-Ergebnisse',
   'host.playersConnected': v => `${v.n} Spieler verbunden`,
   'host.kickAria': v => `${v.pseudo} entfernen`,
+  'host.playersPanel': v => `Spieler (${v.n}) und Beitrittscode`,
+  'host.kickTitle': v => `${v.pseudo} entfernen?`,
+  'host.kickMsg':
+    'Die Punkte werden gelöscht und eine Rückkehr in dieses Spiel ist nicht möglich.',
+  'host.kickConfirm': 'Entfernen',
   'host.invite': 'Einladen',
   'host.projectScreen': 'Projizierter Bildschirm',
   'host.screenBlocked':
@@ -354,6 +359,8 @@ export const de = {
   'err.noMoreQuestions': 'Keine weiteren Fragen.',
   'err.pinInvalid': 'Ungültiger PIN.',
   'err.gameStarted': 'Das Spiel hat bereits begonnen.',
+  'err.gameOver': 'Dieses Spiel ist beendet.',
+  'err.pseudoTaken': 'Dieser Spitzname ist vergeben, wähle einen anderen.',
   'err.youAreBanned': 'Du wurdest aus diesem Spiel entfernt.',
   'err.gameFull': 'Spiel voll.',
   'err.pickImage': 'Wähle ein Bild.',

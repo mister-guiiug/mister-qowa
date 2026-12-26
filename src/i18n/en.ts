@@ -236,6 +236,11 @@ export const en = {
   'host.resultTitle': 'Mister Qowa results',
   'host.playersConnected': v => `${v.n} player${s(Number(v.n))} connected`,
   'host.kickAria': v => `Remove ${v.pseudo}`,
+  'host.playersPanel': v => `Players (${v.n}) and join code`,
+  'host.kickTitle': v => `Remove ${v.pseudo}?`,
+  'host.kickMsg':
+    'Their score is erased and they cannot come back to this game.',
+  'host.kickConfirm': 'Remove',
   'host.invite': 'Invite',
   'host.projectScreen': 'Projected screen',
   'host.screenBlocked':
@@ -354,6 +359,8 @@ export const en = {
   'err.noMoreQuestions': 'No more questions.',
   'err.pinInvalid': 'Invalid PIN.',
   'err.gameStarted': 'The game has already started.',
+  'err.gameOver': 'This game is over.',
+  'err.pseudoTaken': 'That nickname is taken, pick another one.',
   'err.youAreBanned': 'You’ve been removed from this game.',
   'err.gameFull': 'Game full.',
   'err.pickImage': 'Choose an image.',
