@@ -37,11 +37,11 @@
     "_pourquoi": "RELEVÉ DE 689 À 746 LE 19/09/2026, APRÈS la bascule PostHog (ADR 0012). Le plafond tenait sans rien toucher — 677,9 kB pour 689 — et c'est justement le piège : 11,1 kB de marge, soit 1,6 %, là où la convention du parc en laisse 10 %. Un budget qu'on ne relève pas parce qu'il passe DE JUSTESSE casse au commit suivant, sur un changement sans rapport, et c'est le suivant qui cherche pourquoi. 746 = mesure + 10 %. Le morceau PostHog est DIFFÉRÉ : il n'est chargé qu'après l'accord, et preloadGzipKb — inchangé — garde le chemin critique. RELEVÉ DE 746 À 775 LE 26/12/2026 (#193) : 752,2 kB mesurés, +3 %. Réponses libres jugées, sauvegarde chiffrée, exclusion en jeu, et leurs textes en cinq langues, tous à la demande. mainChunkKb RELEVÉ DE 262 À 271 LE 26/12/2026 : 263 kB mesurés, +3 %. C'est App Check : sans VITE_FIREBASE_APPCHECK_KEY le bundler retire son code (254 kB), avec elle il entre. Il ne peut pas être différé, il doit démarrer AVANT la base (src/firebase/app.ts), et ce morceau n'est chargé qu'au premier contact avec Firebase : preloadGzipKb ne bouge pas."
   },
   "dependencies": {
-    "@sentry/react": "^11.29.0",
+    "@sentry/react": "^11.30.0",
     "firebase": "^13.5.1",
     "lucide-react": "^1.96.0",
     "motion": "^15.0.3",
-    "posthog-js": "^1.467.13",
+    "posthog-js": "^1.467.17",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.8",
